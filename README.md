@@ -7,6 +7,8 @@ Intervalltimer for løpetrening i gruppetimer på treningssenteret, laget med Re
 - Redigerbart program med blokker for arbeid, restitusjon, repetisjoner og tempo
 - Musikkliste med BPM som viser hvilken sang som skal spille
 - Pip og talebeskjeder på norsk, og skjermen holdes på under økten
+- Fire språk: norsk, engelsk, portugisisk og spansk (tekst og talebeskjeder)
+- Lyst og mørkt utseende som følger systemet (dag/natt), eller valgt manuelt
 
 ## Om prosjektet
 

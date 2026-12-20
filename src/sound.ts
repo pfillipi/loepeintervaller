@@ -51,10 +51,10 @@ export const beepTick = () => play("tick");
 export const beepZone = (z: Zone) => play(z);
 export const beepDone = () => play("done");
 
-export function speak(text: string) {
+export function speak(text: string, language = "nb-NO") {
   try {
     Speech.stop();
-    Speech.speak(text, { language: "nb-NO", rate: 1.0 });
+    Speech.speak(text, { language, rate: 1.0 });
   } catch {}
 }
 export const stopSpeech = () => {
