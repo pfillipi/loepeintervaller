@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Pressable,
   ScrollView,
@@ -6,6 +14,7 @@ import {
   Switch,
   Text,
   TextInput,
+  useColorScheme,
   View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -25,9 +34,17 @@ import {
   durOf,
   fmt,
   mss,
-  say,
   total,
 } from "./src/data";
+import {
+  deviceLang,
+  Lang,
+  LANGS,
+  SPEECH_LANG,
+  STRINGS,
+  Strings,
+} from "./src/i18n";
+import { dark, light, Theme, ThemeMode } from "./src/theme";
 import {
   beepDone,
   beepTick,
@@ -40,11 +57,16 @@ import {
 const K_BLOCKS = "loep.blocks.v1";
 const K_TRACKS = "loep.tracks.v1";
 const K_OPTS = "loep.opts.v1";
+const K_SETTINGS = "loep.settings.v1";
+
+type Settings = { lang: Lang; theme: ThemeMode };
+type Styles = ReturnType<typeof makeStyles>;
+const Ctx = createContext<{ t: Strings; th: Theme; s: Styles }>(null!);
+const useUI = () => useContext(Ctx);
 
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
       <Main />
     </SafeAreaProvider>
   );
@@ -54,35 +76,49 @@ function Main() {
   const [blocks, setBlocks] = useState<Block[]>(PRESET);
   const [tracks, setTracks] = useState<Track[]>(TRACKS);
   const [opts, setOpts] = useState({ beep: true, voice: true, pre: true });
+  const [settings, setSettings] = useState<Settings>(() => ({
+    lang: deviceLang(),
+    theme: "auto",
+  }));
+  const [showSettings, setShowSettings] = useState(false);
   const [loaded, setLoaded] = useState(false);
+
+  // --- språk og tema ---
+  const system = useColorScheme();
+  const isDark =
+    settings.theme === "dark" ||
+    (settings.theme === "auto" && system === "dark");
+  const th = isDark ? dark : light;
+  const t = STRINGS[settings.lang];
+  const s = useMemo(() => makeStyles(th), [th]);
+  const ui = useMemo(() => ({ t, th, s }), [t, th, s]);
 
   // --- lagring ---
   useEffect(() => {
     (async () => {
       try {
-        const [b, t, o] = await Promise.all(
-          [K_BLOCKS, K_TRACKS, K_OPTS].map((k) => AsyncStorage.getItem(k)),
+        const [b, tr, o, st] = await Promise.all(
+          [K_BLOCKS, K_TRACKS, K_OPTS, K_SETTINGS].map((k) =>
+            AsyncStorage.getItem(k),
+          ),
         );
         if (b) setBlocks(JSON.parse(b));
-        if (t) setTracks(JSON.parse(t));
+        if (tr) setTracks(JSON.parse(tr));
         if (o) setOpts(JSON.parse(o));
+        if (st) setSettings((cur) => ({ ...cur, ...JSON.parse(st) }));
       } catch {}
       setLoaded(true);
     })();
     initSound();
   }, []);
-  useEffect(() => {
+  const persist = (key: string, value: unknown) => {
     if (loaded)
-      AsyncStorage.setItem(K_BLOCKS, JSON.stringify(blocks)).catch(() => {});
-  }, [blocks, loaded]);
-  useEffect(() => {
-    if (loaded)
-      AsyncStorage.setItem(K_TRACKS, JSON.stringify(tracks)).catch(() => {});
-  }, [tracks, loaded]);
-  useEffect(() => {
-    if (loaded)
-      AsyncStorage.setItem(K_OPTS, JSON.stringify(opts)).catch(() => {});
-  }, [opts, loaded]);
+      AsyncStorage.setItem(key, JSON.stringify(value)).catch(() => {});
+  };
+  useEffect(() => persist(K_BLOCKS, blocks), [blocks, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => persist(K_TRACKS, tracks), [tracks, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => persist(K_OPTS, opts), [opts, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => persist(K_SETTINGS, settings), [settings, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // --- timer ---
   const draft = useMemo(() => buildSegs(blocks), [blocks]);
@@ -100,29 +136,35 @@ function Main() {
   });
   const awake = useRef(false);
   const optsRef = useRef(opts);
+  const langRef = useRef(settings.lang);
   useEffect(() => {
     optsRef.current = opts;
   }, [opts]);
+  useEffect(() => {
+    langRef.current = settings.lang;
+  }, [settings.lang]);
 
   const sync = () => {
     setIdx(st.current.idx);
     setLeft(st.current.left);
   };
+  const talk = (text: string) => speak(text, SPEECH_LANG[langRef.current]);
 
   const cue = (i: number) => {
     const p = st.current.plan,
-      s = p[i],
-      o = optsRef.current;
-    if (!s) return;
-    if (o.beep) beepZone(s.z);
+      sg = p[i],
+      o = optsRef.current,
+      tt = STRINGS[langRef.current];
+    if (!sg) return;
+    if (o.beep) beepZone(sg.z);
     if (!o.voice) return;
-    let txt = ZONES[s.z].name;
-    if (s.work && s.r === 1)
-      txt = `Blokk ${s.b + 1}. ${ZONES[s.z].name}, ${say(s.d)}`;
+    let txt = tt.zones[sg.z];
+    if (sg.work && sg.r === 1)
+      txt = tt.vBlock(sg.b + 1, tt.zones[sg.z], tt.say(sg.d));
     const n = p[i + 1];
-    if (!s.work && s.r === s.reps && n)
-      txt = `${ZONES[s.z].name}. Neste: ${ZONES[n.z].name.toLowerCase()} ${say(n.d)}`;
-    speak(txt);
+    if (!sg.work && sg.r === sg.reps && n)
+      txt = tt.vNext(tt.zones[sg.z], tt.zones[n.z].toLowerCase(), tt.say(n.d));
+    talk(txt);
   };
 
   const finish = useCallback(() => {
@@ -131,7 +173,7 @@ function Main() {
     c.left = 0;
     setRunning(false);
     if (optsRef.current.beep) beepDone();
-    if (optsRef.current.voice) speak("Økten er ferdig. Bra jobba!");
+    if (optsRef.current.voice) talk(STRINGS[langRef.current].vDone);
     sync();
   }, []);
 
@@ -149,7 +191,7 @@ function Main() {
       cue(i);
       sync();
     },
-    [finish],
+    [finish], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const tick = useCallback(() => {
@@ -176,7 +218,7 @@ function Main() {
       if (optsRef.current.beep) beepTick();
     }
     sync();
-  }, [finish]);
+  }, [finish]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!running) {
@@ -211,7 +253,7 @@ function Main() {
         c.left = 10;
         c.endAt = Date.now() + 10000;
         c.lastBeep = -1;
-        if (opts.voice) speak("Gjør deg klar");
+        if (opts.voice) talk(t.vGetReady);
         sync();
       } else goTo(0);
     } else c.endAt = Date.now() + c.left * 1000;
@@ -247,197 +289,213 @@ function Main() {
       ? 0
       : idx >= segs.length
         ? sum
-        : segs.slice(0, idx).reduce((a, s) => a + s.d, 0) +
+        : segs.slice(0, idx).reduce((a, x) => a + x.d, 0) +
           (segs[idx].d - Math.max(0, left));
   const cur = idx >= 0 ? segs[idx] : undefined;
   const nxt = idx >= 0 ? segs[idx + 1] : undefined;
 
   const starts = useMemo(
-    () => tracks.map((_, i) => tracks.slice(0, i).reduce((a, t) => a + t.d, 0)),
+    () => tracks.map((_, i) => tracks.slice(0, i).reduce((a, x) => a + x.d, 0)),
     [tracks],
   );
-  const musicLen = tracks.reduce((a, t) => a + t.d, 0);
+  const musicLen = tracks.reduce((a, x) => a + x.d, 0);
   const songI =
     idx >= 0 && idx < segs.length
-      ? tracks.findIndex((t, i) => done >= starts[i] && done < starts[i] + t.d)
+      ? tracks.findIndex((x, i) => done >= starts[i] && done < starts[i] + x.d)
       : -1;
   const song = songI >= 0 ? tracks[songI] : undefined;
+  const blockCount = new Set(segs.map((x) => x.b)).size;
 
-  let phase = "KLAR",
+  let phase = t.ready,
     big = fmt(segs[0]?.d ?? 0),
-    meta = `Blokk 1 av ${blocks.length}`,
-    next = "Trykk Start";
-  let bg = "#2a303b",
-    dark = false;
+    meta = t.block(1, blocks.length),
+    next = t.pressStart;
+  let bg = th.idle,
+    darkText = false;
   if (idx === -2) {
-    phase = "GJØR DEG KLAR";
+    phase = t.getReady;
     big = fmt(left);
     meta = segs[0]
-      ? `Først: ${ZONES[segs[0].z].name.toLowerCase()} ${fmt(segs[0].d)}`
+      ? `${t.first}: ${t.zones[segs[0].z].toLowerCase()} ${fmt(segs[0].d)}`
       : "";
     next = "";
     bg = ZONES.w.color;
-    dark = true;
+    darkText = true;
   } else if (idx >= segs.length) {
-    phase = "FERDIG";
+    phase = t.done;
     big = "0:00";
-    meta = "Økten er ferdig";
+    meta = t.sessionDone;
     next = "";
     bg = "#0f766e";
   } else if (cur) {
-    phase = ZONES[cur.z].name.toUpperCase();
+    phase = t.zones[cur.z].toUpperCase();
     big = fmt(left);
     bg = ZONES[cur.z].color;
-    dark = ZONES[cur.z].dark;
+    darkText = ZONES[cur.z].dark;
     meta =
-      `Blokk ${cur.b + 1} av ${new Set(segs.map((s) => s.b)).size}` +
-      (cur.reps > 1 ? ` · rep ${cur.r} av ${cur.reps}` : "");
+      t.block(cur.b + 1, blockCount) +
+      (cur.reps > 1 ? ` · ${t.rep(cur.r, cur.reps)}` : "");
     next = nxt
-      ? `Neste: ${ZONES[nxt.z].name.toLowerCase()} ${fmt(nxt.d)}` +
-        (nxt.b !== cur.b ? ` (blokk ${nxt.b + 1})` : "")
-      : "Siste!";
+      ? `${t.next}: ${t.zones[nxt.z].toLowerCase()} ${fmt(nxt.d)}` +
+        (nxt.b !== cur.b ? ` ${t.inBlock(nxt.b + 1)}` : "")
+      : t.last;
   }
-  const fg = dark ? "#111" : "#fff";
+  const fg = darkText ? "#111" : "#fff";
 
   return (
-    <SafeAreaView style={s.safe} edges={["top", "left", "right"]}>
-      <ScrollView
-        contentContainerStyle={s.page}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={s.h1}>Løpeintervaller</Text>
-        <Text style={s.mute}>
-          {idx >= 0 && idx < segs.length
-            ? `${fmt(sum - done)} igjen av ${fmt(sum)}`
-            : `Totalt ${fmt(sum)} · ${blocks.length} blokker`}
-        </Text>
-
-        {/* Timer */}
-        <View style={[s.panel, { backgroundColor: bg }]}>
-          <Text style={[s.phase, { color: fg }]}>{phase}</Text>
-          <Text
-            style={[s.big, { color: fg }]}
-            adjustsFontSizeToFit
-            numberOfLines={1}
-          >
-            {big}
+    <Ctx.Provider value={ui}>
+      <StatusBar style={isDark ? "light" : "dark"} />
+      <SafeAreaView style={s.safe} edges={["top", "left", "right"]}>
+        <ScrollView
+          contentContainerStyle={s.page}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={s.header}>
+            <Text style={s.h1}>{t.title}</Text>
+            <Pressable
+              onPress={() => setShowSettings((v) => !v)}
+              style={[s.gear, showSettings && s.gearOn]}
+              accessibilityRole="button"
+              accessibilityLabel={t.settings}
+            >
+              <Text style={[s.gearTxt, showSettings && { color: th.bg }]}>
+                ⚙︎
+              </Text>
+            </Pressable>
+          </View>
+          <Text style={s.mute}>
+            {idx >= 0 && idx < segs.length
+              ? t.left(fmt(sum - done), fmt(sum))
+              : t.total(fmt(sum), blocks.length)}
           </Text>
-          <Text style={[s.meta, { color: fg }]}>{meta}</Text>
-          {!!next && <Text style={[s.next, { color: fg }]}>{next}</Text>}
-          {!!song && (
-            <Text style={[s.next, { color: fg }]}>
-              ♪ {song.t}
-              {song.a ? ` – ${song.a}` : ""} ·{" "}
-              {fmt(starts[songI] + song.d - done)} igjen
-            </Text>
+
+          {showSettings && (
+            <SettingsPanel value={settings} onChange={setSettings} />
           )}
-          <View
-            style={[
-              s.bar,
-              {
-                backgroundColor: dark
-                  ? "rgba(0,0,0,.15)"
-                  : "rgba(255,255,255,.3)",
-              },
-            ]}
-          >
+
+          {/* Timer */}
+          <View style={[s.panel, { backgroundColor: bg }]}>
+            <Text style={[s.phase, { color: fg }]}>{phase}</Text>
+            <Text
+              style={[s.big, { color: fg }]}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              {big}
+            </Text>
+            <Text style={[s.meta, { color: fg }]}>{meta}</Text>
+            {!!next && <Text style={[s.next, { color: fg }]}>{next}</Text>}
+            {!!song && (
+              <Text style={[s.next, { color: fg }]}>
+                ♪ {song.t}
+                {song.a ? ` – ${song.a}` : ""} ·{" "}
+                {fmt(starts[songI] + song.d - done)} {t.remaining}
+              </Text>
+            )}
             <View
-              style={{
-                width: `${sum ? (done / sum) * 100 : 0}%`,
-                height: "100%",
-                backgroundColor: fg,
-                borderRadius: 6,
-              }}
+              style={[
+                s.bar,
+                {
+                  backgroundColor: darkText
+                    ? "rgba(0,0,0,.15)"
+                    : "rgba(255,255,255,.3)",
+                },
+              ]}
+            >
+              <View
+                style={{
+                  width: `${sum ? (done / sum) * 100 : 0}%`,
+                  height: "100%",
+                  backgroundColor: fg,
+                  borderRadius: 6,
+                }}
+              />
+            </View>
+          </View>
+
+          <View style={s.ctl}>
+            <Btn label={t.back} onPress={onBack} />
+            <Btn
+              label={
+                running
+                  ? t.pause
+                  : idx === -1 || idx >= segs.length
+                    ? t.start
+                    : t.resume
+              }
+              onPress={onStart}
+              main
+            />
+            <Btn label={t.skip} onPress={onSkip} />
+          </View>
+          <View style={s.ctl}>
+            <Btn label={t.reset} onPress={onReset} />
+          </View>
+
+          <View style={s.opts}>
+            <Toggle
+              label={t.beeps}
+              value={opts.beep}
+              onChange={(v) => setOpts({ ...opts, beep: v })}
+            />
+            <Toggle
+              label={t.voice}
+              value={opts.voice}
+              onChange={(v) => setOpts({ ...opts, voice: v })}
+            />
+            <Toggle
+              label={t.countdown}
+              value={opts.pre}
+              onChange={(v) => setOpts({ ...opts, pre: v })}
             />
           </View>
-        </View>
 
-        <View style={s.ctl}>
-          <Btn label="◀ Tilbake" onPress={onBack} />
-          <Btn
-            label={
-              running
-                ? "Pause"
-                : idx === -1 || idx >= segs.length
-                  ? "Start"
-                  : "Fortsett"
-            }
-            onPress={onStart}
-            main
+          <Chart
+            segs={segs}
+            idx={idx}
+            tracks={tracks}
+            starts={starts}
+            songI={songI}
           />
-          <Btn label="Hopp over ▶" onPress={onSkip} />
-        </View>
-        <View style={s.ctl}>
-          <Btn label="Nullstill" onPress={onReset} />
-        </View>
 
-        <View style={s.opts}>
-          <Toggle
-            label="Pip"
-            value={opts.beep}
-            onChange={(v) => setOpts({ ...opts, beep: v })}
-          />
-          <Toggle
-            label="Talebeskjeder"
-            value={opts.voice}
-            onChange={(v) => setOpts({ ...opts, voice: v })}
-          />
-          <Toggle
-            label="10 s nedtelling"
-            value={opts.pre}
-            onChange={(v) => setOpts({ ...opts, pre: v })}
-          />
-        </View>
+          <Text style={s.h2}>{t.program}</Text>
+          <Text style={s.hint}>{t.programHint}</Text>
+          {blocks.map((b, i) => (
+            <BlockCard
+              key={i}
+              i={i}
+              b={b}
+              onChange={(nb) =>
+                setBlocks(blocks.map((x, j) => (j === i ? nb : x)))
+              }
+              onDelete={() => setBlocks(blocks.filter((_, j) => j !== i))}
+            />
+          ))}
+          <View style={s.row}>
+            <Btn
+              label={t.addBlock}
+              onPress={() =>
+                setBlocks([
+                  ...blocks,
+                  { run: 60, rest: 30, reps: 5, last: null, z: "y", rz: "b" },
+                ])
+              }
+            />
+            <Btn label={t.loadPreset} onPress={() => setBlocks(PRESET)} />
+          </View>
 
-        <Chart
-          segs={segs}
-          idx={idx}
-          tracks={tracks}
-          starts={starts}
-          songI={songI}
-        />
-
-        <Text style={s.h2}>Program</Text>
-        <Text style={s.hint}>
-          Tider i sekunder. Hver blokk gjentar arbeid + restitusjon. «Siste
-          restitusjon» erstatter restitusjonen etter siste repetisjon (tomt =
-          samme tid).
-        </Text>
-        {blocks.map((b, i) => (
-          <BlockCard
-            key={i}
-            i={i}
-            b={b}
-            onChange={(nb) =>
-              setBlocks(blocks.map((x, j) => (j === i ? nb : x)))
-            }
-            onDelete={() => setBlocks(blocks.filter((_, j) => j !== i))}
+          <Music
+            tracks={tracks}
+            setTracks={setTracks}
+            starts={starts}
+            songI={songI}
+            sum={sum}
+            musicLen={musicLen}
           />
-        ))}
-        <View style={s.row}>
-          <Btn
-            label="+ Legg til blokk"
-            onPress={() =>
-              setBlocks([
-                ...blocks,
-                { run: 60, rest: 30, reps: 5, last: null, z: "y", rz: "b" },
-              ])
-            }
-          />
-          <Btn label="Last inn standardøkt" onPress={() => setBlocks(PRESET)} />
-        </View>
-
-        <Music
-          tracks={tracks}
-          setTracks={setTracks}
-          starts={starts}
-          songI={songI}
-          sum={sum}
-          musicLen={musicLen}
-        />
-        <View style={{ height: 40 }} />
-      </ScrollView>
-    </SafeAreaView>
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      </SafeAreaView>
+    </Ctx.Provider>
   );
 }
 
@@ -452,6 +510,7 @@ function Btn({
   onPress: () => void;
   main?: boolean;
 }) {
+  const { s } = useUI();
   return (
     <Pressable
       onPress={onPress}
@@ -462,9 +521,7 @@ function Btn({
       ]}
       accessibilityRole="button"
     >
-      <Text style={[s.btnTxt, main && { color: "#fff", fontSize: 18 }]}>
-        {label}
-      </Text>
+      <Text style={[s.btnTxt, main && s.btnMainTxt]}>{label}</Text>
     </Pressable>
   );
 }
@@ -478,10 +535,70 @@ function Toggle({
   value: boolean;
   onChange: (v: boolean) => void;
 }) {
+  const { s } = useUI();
   return (
     <View style={s.toggle}>
       <Switch value={value} onValueChange={onChange} />
       <Text style={s.mute}>{label}</Text>
+    </View>
+  );
+}
+
+function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { code: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  const { s } = useUI();
+  return (
+    <View style={s.seg}>
+      {options.map((o) => (
+        <Pressable
+          key={o.code}
+          onPress={() => onChange(o.code)}
+          style={[s.segItem, value === o.code && s.segOn]}
+          accessibilityRole="button"
+          accessibilityState={{ selected: value === o.code }}
+        >
+          <Text style={[s.segTxt, value === o.code && s.segOnTxt]}>
+            {o.label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function SettingsPanel({
+  value,
+  onChange,
+}: {
+  value: Settings;
+  onChange: (v: Settings) => void;
+}) {
+  const { t, s } = useUI();
+  return (
+    <View style={s.settings}>
+      <Text style={s.label}>{t.language}</Text>
+      <Segmented
+        options={LANGS}
+        value={value.lang}
+        onChange={(lang) => onChange({ ...value, lang })}
+      />
+      <Text style={[s.label, { marginTop: 12 }]}>{t.appearance}</Text>
+      <Segmented<ThemeMode>
+        options={[
+          { code: "auto", label: t.themeAuto },
+          { code: "light", label: t.themeLight },
+          { code: "dark", label: t.themeDark },
+        ]}
+        value={value.theme}
+        onChange={(theme) => onChange({ ...value, theme })}
+      />
     </View>
   );
 }
@@ -499,16 +616,15 @@ function Chart({
   starts: number[];
   songI: number;
 }) {
+  const { t, s } = useUI();
   const sum = total(segs) || 1;
   const per: Partial<Record<Zone, number>> = {};
   segs.forEach((x) => (per[x.z] = (per[x.z] ?? 0) + x.d));
   const mx = Math.max(1, ...Object.values(per).map(Number));
   return (
     <View style={s.chart}>
-      <Text style={s.chartH}>Treningsøkt</Text>
-      <Text style={s.chartSub}>
-        Høyere søyler er raskere. Bredden viser tid.
-      </Text>
+      <Text style={s.chartH}>{t.chartTitle}</Text>
+      <Text style={s.chartSub}>{t.chartSub}</Text>
       <View style={s.plot}>
         <View style={s.levels}>
           {ZONE_KEYS.map((k) => (
@@ -538,12 +654,12 @@ function Chart({
       <View style={s.musRow}>
         <Text style={s.note}>♪</Text>
         <View style={s.mus}>
-          {tracks.map((t, i) =>
+          {tracks.map((x, i) =>
             starts[i] < sum ? (
               <View
                 key={i}
                 style={{
-                  width: `${(Math.min(t.d, sum - starts[i]) / sum) * 100}%`,
+                  width: `${(Math.min(x.d, sum - starts[i]) / sum) * 100}%`,
                   backgroundColor: i === songI ? "#1ed760" : "#cfd5dc",
                   opacity: songI >= 0 && i < songI ? 0.4 : 1,
                   borderRightWidth: 1,
@@ -553,7 +669,7 @@ function Chart({
                 }}
               >
                 <Text numberOfLines={1} style={{ fontSize: 10, color: "#111" }}>
-                  {t.t}
+                  {x.t}
                 </Text>
               </View>
             ) : null,
@@ -561,13 +677,15 @@ function Chart({
         </View>
       </View>
       <Text style={s.stats}>
-        ⏱ {fmt(total(segs))} {segs.length} steg
+        ⏱ {fmt(total(segs))} {segs.length} {t.steps}
       </Text>
       {ZONE_KEYS.map((k) => (
         <View key={k} style={s.zt}>
           <View style={s.ztName}>
             <View style={[s.dot, { backgroundColor: ZONES[k].color }]} />
-            <Text style={{ color: "#dfe3e8" }}>{ZONES[k].name}</Text>
+            <Text style={{ color: "#dfe3e8", flexShrink: 1 }}>
+              {t.zones[k]}
+            </Text>
           </View>
           <View style={s.ztTrack}>
             <View
@@ -597,6 +715,7 @@ function Num({
   onChange: (v: number | null) => void;
   placeholder?: string;
 }) {
+  const { s, th } = useUI();
   return (
     <View style={s.field}>
       <Text style={s.label}>{label}</Text>
@@ -605,8 +724,9 @@ function Num({
         keyboardType="number-pad"
         value={value == null ? "" : String(value)}
         placeholder={placeholder}
-        onChangeText={(t) =>
-          onChange(t.trim() === "" ? null : Math.max(0, parseInt(t, 10) || 0))
+        placeholderTextColor={th.mute}
+        onChangeText={(v) =>
+          onChange(v.trim() === "" ? null : Math.max(0, parseInt(v, 10) || 0))
         }
       />
     </View>
@@ -622,17 +742,18 @@ function ZonePick({
   value: Zone;
   onChange: (z: Zone) => void;
 }) {
+  const { t, s } = useUI();
   return (
     <View style={s.fieldWide}>
       <Text style={s.label}>
-        {label}: {ZONES[value].name}
+        {label}: {t.zones[value]}
       </Text>
       <View style={s.chips}>
         {ZONE_KEYS.map((k) => (
           <Pressable
             key={k}
             onPress={() => onChange(k)}
-            accessibilityLabel={ZONES[k].name}
+            accessibilityLabel={t.zones[k]}
             style={[
               s.chip,
               { backgroundColor: ZONES[k].color },
@@ -656,6 +777,7 @@ function BlockCard({
   onChange: (b: Block) => void;
   onDelete: () => void;
 }) {
+  const { t, s } = useUI();
   const set = (p: Partial<Block>) => onChange({ ...b, ...p });
   return (
     <View
@@ -667,49 +789,44 @@ function BlockCard({
       <View style={s.cardHead}>
         <Text style={s.cardN}>{i + 1}</Text>
         <Text style={[s.mute, { flex: 1 }]}>
-          {fmt(b.run)} {ZONES[b.z].name.toLowerCase()}
+          {fmt(b.run)} {t.zones[b.z].toLowerCase()}
           {b.rest
-            ? ` / ${fmt(b.rest)} ${ZONES[b.rz].name.toLowerCase()}`
-            : ""}{" "}
-          × {Math.max(1, b.reps)} = {fmt(durOf(b))}
+            ? ` / ${fmt(b.rest)} ${t.zones[b.rz].toLowerCase()}`
+            : ""} × {Math.max(1, b.reps)} = {fmt(durOf(b))}
         </Text>
         <Pressable
           onPress={onDelete}
           style={s.x}
-          accessibilityLabel={`Fjern blokk ${i + 1}`}
+          accessibilityLabel={t.removeBlock(i + 1)}
         >
           <Text style={s.btnTxt}>✕</Text>
         </Pressable>
       </View>
       <View style={s.fields}>
         <Num
-          label="Arbeid (s)"
+          label={t.work}
           value={b.run}
           onChange={(v) => set({ run: v ?? 0 })}
         />
         <Num
-          label="Restitusjon (s)"
+          label={t.recovery}
           value={b.rest}
           onChange={(v) => set({ rest: v ?? 0 })}
         />
         <Num
-          label="Repetisjoner"
+          label={t.reps}
           value={b.reps}
           onChange={(v) => set({ reps: Math.max(1, v ?? 1) })}
         />
         <Num
-          label="Siste restitusjon (s)"
+          label={t.lastRecovery}
           value={b.last}
           placeholder={String(b.rest)}
           onChange={(v) => set({ last: v })}
         />
+        <ZonePick label={t.workPace} value={b.z} onChange={(z) => set({ z })} />
         <ZonePick
-          label="Arbeidstempo"
-          value={b.z}
-          onChange={(z) => set({ z })}
-        />
-        <ZonePick
-          label="Restitusjonstempo"
+          label={t.recoveryPace}
           value={b.rz}
           onChange={(rz) => set({ rz })}
         />
@@ -727,26 +844,27 @@ function Music({
   musicLen,
 }: {
   tracks: Track[];
-  setTracks: (t: Track[]) => void;
+  setTracks: (x: Track[]) => void;
   starts: number[];
   songI: number;
   sum: number;
   musicLen: number;
 }) {
-  const [t, setT] = useState(""),
-    [a, setA] = useState(""),
+  const { t, s, th } = useUI();
+  const [title, setTitle] = useState(""),
+    [artist, setArtist] = useState(""),
     [bpm, setBpm] = useState(""),
     [len, setLen] = useState("");
   const diff = musicLen - sum;
   const add = () => {
     const d = mss(len);
-    if (!t.trim() || !d) return;
+    if (!title.trim() || !d) return;
     setTracks([
       ...tracks,
-      { t: t.trim(), a: a.trim(), bpm: parseInt(bpm, 10) || null, d },
+      { t: title.trim(), a: artist.trim(), bpm: parseInt(bpm, 10) || null, d },
     ]);
-    setT("");
-    setA("");
+    setTitle("");
+    setArtist("");
     setBpm("");
     setLen("");
   };
@@ -758,40 +876,37 @@ function Music({
   };
   return (
     <View>
-      <Text style={s.h2}>Musikk</Text>
+      <Text style={s.h2}>{t.music}</Text>
       <Text style={s.hint}>
-        {tracks.length} sanger · {fmt(musicLen)} musikk til en økt på {fmt(sum)}{" "}
-        ·{" "}
+        {t.musicSummary(tracks.length, fmt(musicLen), fmt(sum))} ·{" "}
         {Math.abs(diff) < 30
-          ? "passer bra"
+          ? t.fit
           : diff < 0
-            ? `${fmt(-diff)} for kort: legg til en sang eller to`
-            : `${fmt(diff)} lengre enn økten`}
+            ? t.tooShort(fmt(-diff))
+            : t.tooLong(fmt(diff))}
       </Text>
       {tracks.map((x, i) => (
         <View key={i} style={[s.trk, i === songI && s.trkOn]}>
           <Text style={[s.mute, { width: 24 }]}>{i + 1}</Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 15 }}>{x.t}</Text>
+            <Text style={s.trkTitle}>{x.t}</Text>
             <Text style={[s.mute, { fontSize: 13 }]}>
               {x.a}
               {x.bpm ? ` · ${x.bpm} BPM` : ""} · @{fmt(starts[i])}
             </Text>
           </View>
-          <Text style={{ fontWeight: "600", width: 44, textAlign: "right" }}>
-            {fmt(x.d)}
-          </Text>
+          <Text style={s.trkLen}>{fmt(x.d)}</Text>
           <Pressable
             onPress={() => up(i)}
             style={s.x}
-            accessibilityLabel={`Flytt ${x.t} opp`}
+            accessibilityLabel={t.moveUp(x.t)}
           >
             <Text style={s.btnTxt}>↑</Text>
           </Pressable>
           <Pressable
             onPress={() => setTracks(tracks.filter((_, j) => j !== i))}
             style={s.x}
-            accessibilityLabel={`Fjern ${x.t}`}
+            accessibilityLabel={t.remove(x.t)}
           >
             <Text style={s.btnTxt}>✕</Text>
           </Pressable>
@@ -801,23 +916,26 @@ function Music({
         <View style={s.fieldWide}>
           <TextInput
             style={s.input}
-            placeholder="Sang"
-            value={t}
-            onChangeText={setT}
+            placeholder={t.song}
+            placeholderTextColor={th.mute}
+            value={title}
+            onChangeText={setTitle}
           />
         </View>
         <View style={s.fieldWide}>
           <TextInput
             style={s.input}
-            placeholder="Artist"
-            value={a}
-            onChangeText={setA}
+            placeholder={t.artist}
+            placeholderTextColor={th.mute}
+            value={artist}
+            onChangeText={setArtist}
           />
         </View>
         <View style={s.field}>
           <TextInput
             style={s.input}
             placeholder="BPM"
+            placeholderTextColor={th.mute}
             keyboardType="number-pad"
             value={bpm}
             onChangeText={setBpm}
@@ -826,7 +944,8 @@ function Music({
         <View style={s.field}>
           <TextInput
             style={s.input}
-            placeholder="Lengde 3:30"
+            placeholder={t.length}
+            placeholderTextColor={th.mute}
             keyboardType="numbers-and-punctuation"
             value={len}
             onChangeText={setLen}
@@ -834,164 +953,222 @@ function Music({
         </View>
       </View>
       <View style={s.row}>
-        <Btn label="+ Legg til sang" onPress={add} main />
+        <Btn label={t.addSong} onPress={add} main />
       </View>
-      <Text style={[s.hint, { marginTop: 8 }]}>
-        Start musikken og timeren samtidig, så viser timeren hvilken sang som
-        skal spille.
-      </Text>
+      <Text style={[s.hint, { marginTop: 8 }]}>{t.musicHint}</Text>
     </View>
   );
 }
 
 // ---------- stil ----------
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#f6f7f9" },
-  page: { padding: 16 },
-  h1: { fontSize: 36, fontWeight: "800", color: "#111418" },
-  h2: {
-    fontSize: 26,
-    fontWeight: "800",
-    marginTop: 28,
-    marginBottom: 4,
-    color: "#111418",
-  },
-  mute: { color: "#5b6472" },
-  hint: { color: "#5b6472", fontSize: 14, marginBottom: 10 },
-  panel: { borderRadius: 24, padding: 20, alignItems: "center", marginTop: 8 },
-  phase: { fontSize: 30, fontWeight: "800", letterSpacing: 0.5 },
-  big: {
-    fontSize: 120,
-    fontWeight: "800",
-    fontVariant: ["tabular-nums"],
-    lineHeight: 130,
-  },
-  meta: { fontSize: 17, opacity: 0.92 },
-  next: { fontSize: 15, opacity: 0.85, marginTop: 4, textAlign: "center" },
-  bar: {
-    height: 10,
-    borderRadius: 6,
-    alignSelf: "stretch",
-    marginTop: 14,
-    overflow: "hidden",
-  },
-  ctl: {
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    marginTop: 12,
-    flexWrap: "wrap",
-  },
-  btn: {
-    minHeight: 48,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#dde1e7",
-    backgroundColor: "#fff",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  btnMain: {
-    backgroundColor: "#111418",
-    borderColor: "#111418",
-    minWidth: 130,
-  },
-  btnTxt: { fontWeight: "600", fontSize: 16, color: "#111418" },
-  opts: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 14,
-    marginTop: 12,
-  },
-  toggle: { flexDirection: "row", alignItems: "center", gap: 6 },
-  chart: {
-    backgroundColor: "#25282d",
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: "#1f8a5b",
-    padding: 16,
-    marginTop: 20,
-  },
-  chartH: { color: "#fff", fontSize: 26, fontWeight: "800" },
-  chartSub: { color: "#b9c0ca", fontSize: 13, marginBottom: 12 },
-  plot: { flexDirection: "row", height: 180, gap: 10 },
-  levels: { justifyContent: "space-between", paddingVertical: 4 },
-  dot: { width: 14, height: 14, borderRadius: 7 },
-  bars: { flex: 1, flexDirection: "row", alignItems: "flex-end" },
-  musRow: { flexDirection: "row", gap: 10, marginTop: 6, alignItems: "center" },
-  note: { color: "#1ed760", width: 14, textAlign: "center", fontWeight: "700" },
-  mus: {
-    flex: 1,
-    flexDirection: "row",
-    height: 28,
-    borderRadius: 4,
-    overflow: "hidden",
-    backgroundColor: "#33373d",
-  },
-  stats: { color: "#fff", fontWeight: "700", fontSize: 18, marginVertical: 10 },
-  zt: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginVertical: 4,
-  },
-  ztName: { flexDirection: "row", alignItems: "center", gap: 8, width: 110 },
-  ztTrack: { flex: 1, height: 12 },
-  ztTime: { color: "#fff", fontWeight: "700", width: 48, textAlign: "right" },
-  card: {
-    backgroundColor: "#fff",
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#dde1e7",
-    borderLeftWidth: 8,
-    padding: 12,
-    marginBottom: 8,
-  },
-  cardHead: { flexDirection: "row", alignItems: "center", gap: 10 },
-  cardN: { fontSize: 22, fontWeight: "800" },
-  x: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#dde1e7",
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: 4,
-  },
-  fields: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
-  field: { flexBasis: "47%", flexGrow: 1 },
-  fieldWide: { flexBasis: "100%" },
-  label: { fontSize: 13, color: "#5b6472", marginBottom: 2 },
-  input: {
-    minHeight: 44,
-    borderWidth: 1,
-    borderColor: "#dde1e7",
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    fontSize: 16,
-    backgroundColor: "#f6f7f9",
-  },
-  chips: { flexDirection: "row", gap: 8 },
-  chip: {
-    flex: 1,
-    height: 40,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#c9ced6",
-  },
-  chipOn: { borderWidth: 3, borderColor: "#111418" },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
-  trk: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-    borderBottomWidth: 1,
-    borderColor: "#dde1e7",
-  },
-  trkOn: { backgroundColor: "#e6f9ed", borderRadius: 10 },
-});
+function makeStyles(th: Theme) {
+  return StyleSheet.create({
+    safe: { flex: 1, backgroundColor: th.bg },
+    page: { padding: 16 },
+    header: { flexDirection: "row", alignItems: "center", gap: 12 },
+    h1: { flex: 1, fontSize: 34, fontWeight: "800", color: th.ink },
+    gear: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: th.line,
+      backgroundColor: th.card,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    gearOn: { backgroundColor: th.ink, borderColor: th.ink },
+    gearTxt: { fontSize: 22, color: th.ink },
+    h2: {
+      fontSize: 26,
+      fontWeight: "800",
+      marginTop: 28,
+      marginBottom: 4,
+      color: th.ink,
+    },
+    mute: { color: th.mute },
+    hint: { color: th.mute, fontSize: 14, marginBottom: 10 },
+    settings: {
+      backgroundColor: th.card,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: th.line,
+      padding: 14,
+      marginTop: 10,
+    },
+    seg: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    segItem: {
+      minHeight: 40,
+      paddingHorizontal: 12,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: th.line,
+      justifyContent: "center",
+      backgroundColor: th.bg,
+    },
+    segOn: { backgroundColor: th.ink, borderColor: th.ink },
+    segTxt: { color: th.ink, fontWeight: "600" },
+    segOnTxt: { color: th.bg },
+    panel: {
+      borderRadius: 24,
+      padding: 20,
+      alignItems: "center",
+      marginTop: 8,
+    },
+    phase: {
+      fontSize: 30,
+      fontWeight: "800",
+      letterSpacing: 0.5,
+      textAlign: "center",
+    },
+    big: {
+      fontSize: 120,
+      fontWeight: "800",
+      fontVariant: ["tabular-nums"],
+      lineHeight: 130,
+    },
+    meta: { fontSize: 17, opacity: 0.92 },
+    next: { fontSize: 15, opacity: 0.85, marginTop: 4, textAlign: "center" },
+    bar: {
+      height: 10,
+      borderRadius: 6,
+      alignSelf: "stretch",
+      marginTop: 14,
+      overflow: "hidden",
+    },
+    ctl: {
+      flexDirection: "row",
+      gap: 8,
+      justifyContent: "center",
+      marginTop: 12,
+      flexWrap: "wrap",
+    },
+    btn: {
+      minHeight: 48,
+      paddingHorizontal: 16,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: th.line,
+      backgroundColor: th.card,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    btnMain: { backgroundColor: th.ink, borderColor: th.ink, minWidth: 130 },
+    btnTxt: { fontWeight: "600", fontSize: 16, color: th.ink },
+    btnMainTxt: { color: th.bg, fontSize: 18 },
+    opts: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "center",
+      gap: 14,
+      marginTop: 12,
+    },
+    toggle: { flexDirection: "row", alignItems: "center", gap: 6 },
+    chart: {
+      backgroundColor: "#25282d",
+      borderRadius: 20,
+      borderWidth: 2,
+      borderColor: "#1f8a5b",
+      padding: 16,
+      marginTop: 20,
+    },
+    chartH: { color: "#fff", fontSize: 26, fontWeight: "800" },
+    chartSub: { color: "#b9c0ca", fontSize: 13, marginBottom: 12 },
+    plot: { flexDirection: "row", height: 180, gap: 10 },
+    levels: { justifyContent: "space-between", paddingVertical: 4 },
+    dot: { width: 14, height: 14, borderRadius: 7 },
+    bars: { flex: 1, flexDirection: "row", alignItems: "flex-end" },
+    musRow: {
+      flexDirection: "row",
+      gap: 10,
+      marginTop: 6,
+      alignItems: "center",
+    },
+    note: {
+      color: "#1ed760",
+      width: 14,
+      textAlign: "center",
+      fontWeight: "700",
+    },
+    mus: {
+      flex: 1,
+      flexDirection: "row",
+      height: 28,
+      borderRadius: 4,
+      overflow: "hidden",
+      backgroundColor: "#33373d",
+    },
+    stats: {
+      color: "#fff",
+      fontWeight: "700",
+      fontSize: 18,
+      marginVertical: 10,
+    },
+    zt: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      marginVertical: 4,
+    },
+    ztName: { flexDirection: "row", alignItems: "center", gap: 8, width: 130 },
+    ztTrack: { flex: 1, height: 12 },
+    ztTime: { color: "#fff", fontWeight: "700", width: 48, textAlign: "right" },
+    card: {
+      backgroundColor: th.card,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: th.line,
+      borderLeftWidth: 8,
+      padding: 12,
+      marginBottom: 8,
+    },
+    cardHead: { flexDirection: "row", alignItems: "center", gap: 10 },
+    cardN: { fontSize: 22, fontWeight: "800", color: th.ink },
+    x: {
+      width: 44,
+      height: 44,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: th.line,
+      alignItems: "center",
+      justifyContent: "center",
+      marginLeft: 4,
+    },
+    fields: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
+    field: { flexBasis: "47%", flexGrow: 1 },
+    fieldWide: { flexBasis: "100%" },
+    label: { fontSize: 13, color: th.mute, marginBottom: 4 },
+    input: {
+      minHeight: 44,
+      borderWidth: 1,
+      borderColor: th.line,
+      borderRadius: 10,
+      paddingHorizontal: 10,
+      fontSize: 16,
+      backgroundColor: th.input,
+      color: th.ink,
+    },
+    chips: { flexDirection: "row", gap: 8 },
+    chip: {
+      flex: 1,
+      height: 40,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: th.line,
+    },
+    chipOn: { borderWidth: 3, borderColor: th.ink },
+    row: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
+    trk: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 8,
+      paddingHorizontal: 6,
+      borderBottomWidth: 1,
+      borderColor: th.line,
+    },
+    trkOn: { backgroundColor: th.songOn, borderRadius: 10 },
+    trkTitle: { fontSize: 15, color: th.ink },
+    trkLen: { fontWeight: "600", width: 44, textAlign: "right", color: th.ink },
+  });
+}

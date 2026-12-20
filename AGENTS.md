@@ -42,6 +42,6 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Prosjektregler (Løpeintervaller)
 
-- Brukergrensesnitt og README skrives på norsk (bokmål).
+- README skrives på norsk (bokmål). Appen er flerspråklig (norsk, engelsk, portugisisk, spansk): all tekst i grensesnittet ligger i `src/i18n.ts`, og nye tekster må legges inn på alle fire språk.
 - Arbeid i `development`, og lever via pull request: `development` → `review` → `main`. Aldri push direkte til `review` eller `main`.
 - Før commit: `npm run lint -- --max-warnings=0`, `npm run format:check` og `npm run typecheck` må være grønne (Husky kjører lint-staged automatisk).
