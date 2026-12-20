@@ -1,0 +1,29 @@
+name: Branch flow
+
+# development → review → main
+on:
+  pull_request:
+    branches: [review, main]
+
+permissions:
+  contents: read
+
+jobs:
+  branch-flow:
+    name: Branch flow
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sjekk at PR-en følger development → review → main
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          if [ "$BASE" = "review" ] && [ "$HEAD" != "development" ]; then
+            echo "::error::PR til review må komme fra development (kom fra $HEAD)."
+            exit 1
+          fi
+          if [ "$BASE" = "main" ] && [ "$HEAD" != "review" ]; then
+            echo "::error::PR til main må komme fra review (kom fra $HEAD)."
+            exit 1
+          fi
+          echo "OK: $HEAD → $BASE"

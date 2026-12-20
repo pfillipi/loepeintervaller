@@ -1,0 +1,5 @@
+# Genererte filer
+package-lock.json
+dist/
+.expo/
+.claude/

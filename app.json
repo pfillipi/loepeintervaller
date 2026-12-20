@@ -10,9 +10,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "no.loepeintervaller.app",
       "infoPlist": {
-        "UIBackgroundModes": [
-          "audio"
-        ]
+        "UIBackgroundModes": ["audio"]
       }
     },
     "android": {
@@ -33,8 +31,6 @@
       "display": "standalone",
       "output": "single"
     },
-    "plugins": [
-      "expo-audio"
-    ]
+    "plugins": ["expo-audio"]
   }
 }
