@@ -8,6 +8,23 @@ Intervalltimer for løpetrening i gruppetimer på treningssenteret, laget med Re
 - Musikkliste med BPM som viser hvilken sang som skal spille
 - Pip og talebeskjeder på norsk, og skjermen holdes på under økten
 
+## Om prosjektet
+
+Løpeintervaller er en intervalltimer laget for løpetrening på tredemølle i gruppetimer på treningssenteret. Appen er utviklet i Norge og tar utgangspunkt i hvordan slike timer faktisk gjennomføres: korte og lange drag med pauser imellom, der intensiteten øker gjennom økten.
+
+### Mål
+
+- **Enkel å følge midt i økten:** store tall og tydelige farger som viser hva du skal gjøre nå, og hva som kommer etterpå.
+- **Intensitet du ser med en gang:** fem nivåer fra hvile til raskt løp, fra hvit, blå, grønn og gul til rød, og et diagram som viser hele økten.
+- **Hold fokus på løpingen:** pip og talebeskjeder på norsk forteller når du skal bytte tempo, så du slipper å se på skjermen.
+- **Musikk som passer til intervallene:** en spilleliste med BPM viser hvilken sang som skal spille i hver del av økten.
+- **Fleksibelt program:** lag og endre dine egne økter med blokker, repetisjoner og tempo.
+- **Tilgjengelig overalt:** som app på iPhone og som nettside, fra samme kode.
+
+### Teknologi og kvalitet
+
+Bygget med React Native og Expo. Koden holdes ryddig med ESLint, Prettier og TypeScript, og alle endringer går gjennom pull requests: `development` → `review` → `main`.
+
 ## Test på iPhone uten utviklerkonto (Expo Go)
 
 1. Installer **Node.js** (LTS-versjon) på datamaskinen: https://nodejs.org
