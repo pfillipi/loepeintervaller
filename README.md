@@ -1,47 +1,47 @@
 # Løpeintervaller
 
-Timer de intervalos de corrida para aulas na academia, feito em React Native + Expo.
+Intervalltimer for løpetrening i gruppetimer på treningssenteret, laget med React Native og Expo.
 
-- 5 níveis: Hvile (branco), Gange (azul), Rask gange (verde), Løp (amarelo), Raskt løp (vermelho)
-- Gráfico da sessão, com barras mais altas para os níveis mais rápidos
-- Programa editável (blocos com trabalho, restituição, repetições e ritmo)
-- Lista de músicas com BPM, mostrando qual música deve estar tocando
-- Bipes e avisos falados em norueguês; a tela fica acesa durante o treino
+- Fem intensitetsnivåer: Hvile (hvit), Gange (blå), Rask gange (grønn), Løp (gul) og Raskt løp (rød)
+- Diagram over økten der raskere nivåer har høyere søyler, og tid brukt på hvert nivå
+- Redigerbart program med blokker for arbeid, restitusjon, repetisjoner og tempo
+- Musikkliste med BPM som viser hvilken sang som skal spille
+- Pip og talebeskjeder på norsk, og skjermen holdes på under økten
 
-## Testar no iPhone sem conta de desenvolvedor (Expo Go)
+## Test på iPhone uten utviklerkonto (Expo Go)
 
-1. Instale o **Node.js** (versão LTS) no computador: https://nodejs.org
-2. Instale o **Expo Go** no iPhone, pela App Store.
-3. No terminal, dentro desta pasta:
+1. Installer **Node.js** (LTS-versjon) på datamaskinen: https://nodejs.org
+2. Installer **Expo Go** på iPhone fra App Store.
+3. Kjør dette i terminalen, i prosjektmappen:
    ```
    npm install
    npx expo start
    ```
-4. Leia o QR code que aparece no terminal com a **Câmera** do iPhone e toque em "Abrir no Expo Go".
+4. Skann QR-koden i terminalen med **Kamera**-appen på iPhone, og trykk «Åpne i Expo Go».
 
-O iPhone e o computador precisam estar na mesma rede Wi-Fi. Se não estiverem, use `npx expo start --tunnel`.
+iPhone og datamaskinen må være på samme Wi-Fi-nett. Hvis ikke, bruk `npx expo start --tunnel`.
 
-Ao salvar uma mudança no código, o app atualiza no iPhone na hora.
+Når du lagrer en endring i koden, oppdateres appen på iPhone med en gang.
 
-## Dicas
+## Nettversjon på Vercel
 
-- **Voz em norueguês:** Ajustes → Acessibilidade → Conteúdo Falado → Vozes → Norsk (baixe uma voz).
-- **Música:** toque a música em outro app; o timer toca os bipes por cima.
-- **No Expo Go**, o timer precisa ficar aberto na tela. Se você bloquear o iPhone, ao voltar ele recupera o tempo e pula para a etapa certa.
+Prosjektet har allerede en `vercel.json`. Gå til Vercel og velg **Add New → Project**, importer repoet `loepeintervaller` og trykk **Deploy**. Hver gang du pusher til `main`, publiserer Vercel den nye versjonen.
 
-## Versão web na Vercel
+Slik tester du nettversjonen lokalt: `npx expo start --web`.
 
-O projeto já tem um `vercel.json`. Na Vercel: **Add New → Project → Import** o repositório `loepeintervaller` e clique em **Deploy**. A cada push no `main`, a Vercel publica a nova versão.
+På iPhone åpner du Vercel-adressen i Safari og velger **Del → Legg til på Hjem-skjerm**.
 
-Para testar a versão web no computador: `npx expo start --web`.
+## Tips
 
-No iPhone, abra o endereço da Vercel no Safari e use **Compartilhar → Adicionar à Tela de Início**.
+- **Norsk stemme:** Innstillinger → Tilgjengelighet → Opplest innhold → Stemmer → Norsk (last ned en stemme).
+- **Musikk:** spill musikken i en annen app; timeren spiller pipene over musikken.
+- **I Expo Go** må timeren være åpen på skjermen. Hvis du låser iPhone, tar timeren igjen tiden når du kommer tilbake, og hopper til riktig steg.
+- **I nettversjonen** slår iPhone av pipene når lydløs-modus er på. Stemmen og timeren fungerer som vanlig.
 
-## Mais tarde: TestFlight
+## Senere: TestFlight
 
-Exige a conta Apple Developer (US$ 99 por ano). Depois é só:
+Krever Apple Developer-konto (99 USD per år). Deretter:
 ```
-npm install -g eas-cli
-eas build --platform ios
-eas submit --platform ios
+npx eas-cli@latest build --platform ios
+npx eas-cli@latest submit --platform ios
 ```
