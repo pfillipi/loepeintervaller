@@ -25,7 +25,13 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Løpeintervaller",
+      "shortName": "Intervaller",
+      "themeColor": "#111418",
+      "backgroundColor": "#f6f7f9",
+      "display": "standalone",
+      "output": "single"
     },
     "plugins": [
       "expo-audio"

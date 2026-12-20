@@ -29,6 +29,14 @@ Ao salvar uma mudança no código, o app atualiza no iPhone na hora.
 - **Música:** toque a música em outro app; o timer toca os bipes por cima.
 - **No Expo Go**, o timer precisa ficar aberto na tela. Se você bloquear o iPhone, ao voltar ele recupera o tempo e pula para a etapa certa.
 
+## Versão web na Vercel
+
+O projeto já tem um `vercel.json`. Na Vercel: **Add New → Project → Import** o repositório `loepeintervaller` e clique em **Deploy**. A cada push no `main`, a Vercel publica a nova versão.
+
+Para testar a versão web no computador: `npx expo start --web`.
+
+No iPhone, abra o endereço da Vercel no Safari e use **Compartilhar → Adicionar à Tela de Início**.
+
 ## Mais tarde: TestFlight
 
 Exige a conta Apple Developer (US$ 99 por ano). Depois é só:

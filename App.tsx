@@ -54,6 +54,7 @@ function Main() {
   const [left, setLeft] = useState(0);
   const [running, setRunning] = useState(false);
   const st = useRef({ idx: -1, endAt: 0, left: 0, lastBeep: -1, plan: [] as Seg[] });
+  const awake = useRef(false);
   const optsRef = useRef(opts);
   optsRef.current = opts;
 
@@ -104,7 +105,11 @@ function Main() {
   }, [finish]);
 
   useEffect(() => {
-    if (!running) { deactivateKeepAwake('timer'); return; }
+    if (!running) {
+      if (awake.current) { awake.current = false; try { Promise.resolve(deactivateKeepAwake('timer')).catch(() => {}); } catch {} }
+      return;
+    }
+    awake.current = true;
     activateKeepAwakeAsync('timer').catch(() => {});
     const h = setInterval(tick, 200);
     return () => clearInterval(h);
