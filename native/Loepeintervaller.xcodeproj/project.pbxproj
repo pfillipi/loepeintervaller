@@ -1,0 +1,284 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		10E900000000000000000001 = {isa = PBXBuildFile; productRef = 10E900000000000000000002; };
+		10E900000000000000000003 = {isa = PBXBuildFile; productRef = 10E900000000000000000004; };
+		10E900000000000000000005 = {isa = PBXBuildFile; fileRef = 10E900000000000000000006; };
+		10E900000000000000000007 = {isa = PBXBuildFile; fileRef = 10E900000000000000000008; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		10E900000000000000000009 = {isa = PBXContainerItemProxy; containerPortal = 10E90000000000000000000A; proxyType = 1; remoteGlobalIDString = 10E90000000000000000000B; remoteInfo = LoepeintervallerLiveActivity; };
+		10E90000000000000000000C = {isa = PBXTargetDependency; target = 10E90000000000000000000B; targetProxy = 10E900000000000000000009; };
+		10E90000000000000000000D = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Loepeintervaller.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		10E900000000000000000008 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LoepeintervallerLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		10E900000000000000000006 = {isa = PBXFileReference; lastKnownFileType = folder; name = sounds; path = ../assets/sounds; sourceTree = "<group>"; };
+		10E90000000000000000000E = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
+		10E90000000000000000000F = {isa = PBXFileSystemSynchronizedRootGroup; path = LiveActivity; sourceTree = "<group>"; };
+		10E900000000000000000010 = {isa = PBXFileReference; lastKnownFileType = folder; path = Config; sourceTree = "<group>"; };
+		10E900000000000000000011 = {isa = PBXGroup; children = (10E90000000000000000000D, 10E900000000000000000008, ); name = Products; sourceTree = "<group>"; };
+		10E900000000000000000012 = {isa = PBXGroup; children = (10E90000000000000000000E, 10E90000000000000000000F, 10E900000000000000000006, 10E900000000000000000010, 10E900000000000000000011, ); sourceTree = "<group>"; };
+		10E900000000000000000013 = {isa = XCLocalSwiftPackageReference; relativePath = LoepeKit; };
+		10E900000000000000000002 = {isa = XCSwiftPackageProductDependency; productName = LoepeKit; };
+		10E900000000000000000004 = {isa = XCSwiftPackageProductDependency; productName = LoepeKit; };
+		10E900000000000000000014 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		10E900000000000000000015 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		10E900000000000000000016 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				10E900000000000000000001,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		10E900000000000000000017 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				10E900000000000000000003,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		10E900000000000000000018 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				10E900000000000000000005,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		10E900000000000000000019 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		10E90000000000000000001A = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			name = "Embed Foundation Extensions";
+			files = (
+				10E900000000000000000007,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		10E90000000000000000001B /* Loepeintervaller */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 10E90000000000000000001C;
+			buildPhases = (
+				10E900000000000000000014,
+				10E900000000000000000016,
+				10E900000000000000000018,
+				10E90000000000000000001A,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				10E90000000000000000000C,
+			);
+			fileSystemSynchronizedGroups = (
+				10E90000000000000000000E /* App */,
+			);
+			name = Loepeintervaller;
+			packageProductDependencies = (
+				10E900000000000000000002 /* LoepeKit */,
+			);
+			productName = Loepeintervaller;
+			productReference = 10E90000000000000000000D;
+			productType = "com.apple.product-type.application";
+		};
+		10E90000000000000000000B /* LoepeintervallerLiveActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 10E90000000000000000001D;
+			buildPhases = (
+				10E900000000000000000015,
+				10E900000000000000000017,
+				10E900000000000000000019,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				10E90000000000000000000F /* LiveActivity */,
+			);
+			name = LoepeintervallerLiveActivity;
+			packageProductDependencies = (
+				10E900000000000000000004 /* LoepeKit */,
+			);
+			productName = LoepeintervallerLiveActivity;
+			productReference = 10E900000000000000000008;
+			productType = "com.apple.product-type.app-extension";
+		};
+		10E90000000000000000000A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 10E90000000000000000001E;
+			developmentRegion = nb;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				nb,
+				Base,
+			);
+			mainGroup = 10E900000000000000000012;
+			packageReferences = (
+				10E900000000000000000013,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 10E900000000000000000011;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				10E90000000000000000001B,
+				10E90000000000000000000B,
+			);
+		};
+		10E90000000000000000001F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		10E900000000000000000020 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		10E900000000000000000021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Løpeintervaller";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = no.loepeintervaller.app;
+			};
+			name = Debug;
+		};
+		10E900000000000000000022 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Løpeintervaller";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = no.loepeintervaller.app;
+			};
+			name = Release;
+		};
+		10E900000000000000000023 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "Config/LiveActivity-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Løpeintervaller";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = no.loepeintervaller.app.liveactivity;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		10E900000000000000000024 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "Config/LiveActivity-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Løpeintervaller";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = no.loepeintervaller.app.liveactivity;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		10E90000000000000000001E = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				10E90000000000000000001F,
+				10E900000000000000000020,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		10E90000000000000000001C = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				10E900000000000000000021,
+				10E900000000000000000022,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		10E90000000000000000001D = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				10E900000000000000000023,
+				10E900000000000000000024,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = 10E90000000000000000000A;
+}
