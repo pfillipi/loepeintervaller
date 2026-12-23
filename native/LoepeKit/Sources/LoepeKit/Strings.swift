@@ -117,6 +117,13 @@ public struct Strings: Sendable {
     public var themeLight: String { pick("Lys", "Light", "Claro", "Claro") }
     public var themeDark: String { pick("Mørk", "Dark", "Escuro", "Oscuro") }
 
+    public var backgroundDenied: String {
+        pick("Dynamic Island og låst skjerm oppdateres bare hvis appen får lagre treningsøkter: Innstillinger → Apper → Helse → Datatilgang og enheter.",
+             "The Dynamic Island and Lock Screen only update if the app may save workouts: Settings → Apps → Health → Data Access & Devices.",
+             "A Dynamic Island e a tela bloqueada só se atualizam se o app puder salvar treinos: Ajustes → Apps → Saúde → Acesso a Dados e Dispositivos.",
+             "La Dynamic Island y la pantalla bloqueada solo se actualizan si la app puede guardar entrenamientos: Ajustes → Apps → Salud → Acceso a datos y dispositivos.")
+    }
+
     // MARK: Talebeskjeder
 
     public func spokenDuration(_ seconds: Int) -> String {
