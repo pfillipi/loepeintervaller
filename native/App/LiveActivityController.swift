@@ -37,14 +37,14 @@ final class LiveActivityController {
         guard let activity else { return }
         self.activity = nil
         let content = state.map { ActivityContent(state: $0, staleDate: nil) }
-        let policy: ActivityUIDismissalPolicy = state == nil ? .immediate : .after(.now + 60)
+        let policy: ActivityUIDismissalPolicy = state == nil ? .immediate : .after(Date.now.addingTimeInterval(60))
         enqueue { await activity.end(content, dismissalPolicy: policy) }
     }
 
     /// Kommer det ingen oppdatering etter at steget er over, er appen stoppet,
     /// og visningen ber om at den åpnes igjen.
     private func content(_ state: WorkoutActivityState) -> ActivityContent<WorkoutActivityState> {
-        ActivityContent(state: state, staleDate: state.isPaused ? nil : state.endsAt + 5)
+        ActivityContent(state: state, staleDate: state.isPaused ? nil : state.endsAt.addingTimeInterval(5))
     }
 
     private func enqueue(_ work: @escaping @Sendable () async -> Void) {
