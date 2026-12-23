@@ -1,4 +1,5 @@
 import ActivityKit
+import Foundation
 import LoepeKit
 
 /// Viser økten på låst skjerm og i Dynamic Island.
