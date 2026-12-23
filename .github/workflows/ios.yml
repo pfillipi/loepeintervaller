@@ -1,0 +1,58 @@
+name: iOS
+
+# Bygger den native appen. Kjører bare når noe den bruker er endret.
+on:
+  pull_request:
+    paths:
+      - native/**
+      - assets/sounds/**
+      - .github/workflows/ios.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: Xcode
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test timeren
+        run: swift test --package-path native/LoepeKit
+      - name: Bygg appen
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild build -quiet \
+            -project native/Loepeintervaller.xcodeproj \
+            -scheme Loepeintervaller \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Start appen og ta skjermbilder
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/Loepeintervaller.app
+          ID=no.loepeintervaller.app
+          DEVICE=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+ Pro \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          mkdir -p skjermbilder
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$APP"
+          xcrun simctl launch "$DEVICE" $ID -autostart YES
+          sleep 12
+          xcrun simctl io "$DEVICE" screenshot skjermbilder/app.png
+          xcrun simctl launch "$DEVICE" com.apple.Preferences
+          sleep 8
+          xcrun simctl io "$DEVICE" screenshot skjermbilder/dynamic-island.png
+          # Feiler hvis appen har krasjet.
+          xcrun simctl spawn "$DEVICE" launchctl list | grep "$ID"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skjermbilder
+          path: skjermbilder
+          if-no-files-found: ignore

@@ -42,6 +42,30 @@ iPhone og datamaskinen må være på samme Wi-Fi-nett. Hvis ikke, bruk `npx expo
 
 Når du lagrer en endring i koden, oppdateres appen på iPhone med en gang.
 
+## Native iPhone-app (Swift)
+
+Mappen `native/` inneholder en egen iPhone-app i Swift. Den teller ned i **Dynamic Island** og på låst skjerm, og piper og snakker videre selv om iPhone er låst. Programmet, lydene, fargene og språkene er de samme som i Expo-versjonen, som fortsatt brukes til nettsiden.
+
+Du trenger en Mac med Xcode 16 eller nyere og en iPhone med iOS 17 eller nyere. En gratis Apple-konto er nok.
+
+1. Åpne `native/Loepeintervaller.xcodeproj` i Xcode.
+2. Legg til Apple-kontoen din under **Xcode → Settings → Accounts**.
+3. Velg prosjektet øverst til venstre, og deretter **Signing & Capabilities**. Velg ditt **Team** for begge målene: `Loepeintervaller` og `LoepeintervallerLiveActivity`.
+4. Koble til iPhone med kabel, og slå på **Innstillinger → Personvern og sikkerhet → Utviklermodus**.
+5. Velg iPhone øverst i Xcode og trykk **Run** (⌘R).
+6. Første gang: godkjenn deg selv på iPhone under **Innstillinger → Generelt → VPN og enhetsadministrering**.
+
+Sier Xcode at `no.loepeintervaller.app` er opptatt, bytter du til din egen **Bundle Identifier** på begge målene. Den andre må være lik den første, pluss `.liveactivity`.
+
+Med gratis konto må appen installeres på nytt fra Xcode etter 7 dager.
+
+| Mappe                  | Innhold                                              |
+| ---------------------- | ---------------------------------------------------- |
+| `native/LoepeKit/`     | Timer, program og tekster, med tester (`swift test`) |
+| `native/App/`          | Skjermbilder, lyd og styring av økten                |
+| `native/LiveActivity/` | Visningen i Dynamic Island og på låst skjerm         |
+| `assets/sounds/`       | Pipene, delt med Expo-versjonen                      |
+
 ## Nettversjon på Vercel
 
 Prosjektet har allerede en `vercel.json`. Gå til Vercel og velg **Add New → Project**, importer repoet `loepeintervaller` og trykk **Deploy**. Hver gang du pusher til `main`, publiserer Vercel den nye versjonen.
@@ -69,7 +93,7 @@ development → review → main
 - PR fra `development` til `review` for gjennomgang.
 - PR fra `review` til `main` for produksjon (Vercel publiserer `main`).
 
-Hver PR må bestå disse sjekkene i GitHub Actions: **ESLint**, **Prettier**, **TypeScript** og **Branch flow** (som stopper PR-er som hopper over et steg).
+Hver PR må bestå disse sjekkene i GitHub Actions: **ESLint**, **Prettier**, **TypeScript** og **Branch flow** (som stopper PR-er som hopper over et steg). Endringer i `native/` blir i tillegg testet og bygget med Xcode (**iOS**).
 
 Lokalt kjører **Husky** og **lint-staged** ESLint og Prettier på filene før hver commit.
 
