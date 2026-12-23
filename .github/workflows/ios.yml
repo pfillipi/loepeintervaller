@@ -18,7 +18,7 @@ concurrency:
 jobs:
   ios:
     name: Xcode
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
