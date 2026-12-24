@@ -110,7 +110,8 @@ public struct Strings: Sendable {
     public var settings: String { pick("Innstillinger", "Settings", "Configurações", "Ajustes") }
     public var beeps: String { pick("Pip", "Beeps", "Bipes", "Pitidos") }
     public var voice: String { pick("Talebeskjeder", "Voice cues", "Avisos de voz", "Avisos de voz") }
-    public var countdown: String { pick("10 s nedtelling", "10 s get-ready", "10 s de preparação", "10 s de preparación") }
+    public var countdown: String { pick("Nedtelling før start", "Countdown before start", "Contagem antes de iniciar", "Cuenta atrás antes de empezar") }
+    public var duration: String { pick("Varighet", "Duration", "Duração", "Duración") }
     public var languageLabel: String { pick("Språk", "Language", "Idioma", "Idioma") }
     public var appearance: String { pick("Utseende", "Appearance", "Aparência", "Apariencia") }
     public var themeAuto: String { pick("Følg systemet", "Follow system", "Seguir o sistema", "Seguir el sistema") }

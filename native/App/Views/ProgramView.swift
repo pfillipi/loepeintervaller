@@ -10,6 +10,8 @@ struct ProgramView: View {
         let t = workout.strings
         NavigationStack {
             List {
+                Section { CountdownRows() }
+
                 ForEach($workout.blocks) { $block in
                     NavigationLink {
                         BlockEditor(block: $block)
@@ -30,6 +32,7 @@ struct ProgramView: View {
                     }
                 }
             }
+            .numberKeyboard(closeLabel: t.close)
             .navigationTitle(t.program)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -74,34 +77,26 @@ private struct BlockEditor: View {
         let t = workout.strings
         Form {
             Section(t.work) {
-                time(t.work, $block.run, in: 5...3600)
+                TimeField(label: t.work, value: $block.run, range: 5...3600)
                 zones(t.workPace, $block.workZone)
-                Stepper(value: $block.reps, in: 1...50) {
-                    LabeledContent(t.reps, value: "\(block.reps)")
-                }
+                CountField(label: t.reps, value: $block.reps, range: 1...50)
             }
             Section(t.recovery) {
-                time(t.recovery, $block.rest, in: 0...3600)
+                TimeField(label: t.recovery, value: $block.rest, range: 0...3600)
                 zones(t.recoveryPace, $block.restZone)
                 Toggle(t.ownLastRecovery, isOn: Binding(
                     get: { block.last != nil },
                     set: { block.last = $0 ? max(block.rest, 60) : nil }))
                 if block.last != nil {
-                    time(t.lastRecovery, Binding(
+                    TimeField(label: t.lastRecovery, value: Binding(
                         get: { block.last ?? block.rest },
-                        set: { block.last = $0 }), in: 0...3600)
+                        set: { block.last = $0 }), range: 0...3600)
                 }
             }
         }
+        .numberKeyboard(closeLabel: t.close)
         .navigationTitle(formatTime(Double(block.duration)))
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func time(_ label: String, _ value: Binding<Int>, in range: ClosedRange<Int>) -> some View {
-        Stepper(value: value, in: range, step: 5) {
-            LabeledContent(label, value: formatTime(Double(value.wrappedValue)))
-                .monospacedDigit()
-        }
     }
 
     private func zones(_ label: String, _ selection: Binding<Zone>) -> some View {

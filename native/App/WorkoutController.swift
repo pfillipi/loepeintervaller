@@ -69,6 +69,10 @@ final class WorkoutController {
             isStarting = true
             Task {
                 await background.requestAccess()
+                if hasSound {
+                    cues.warmUp()
+                    try? await Task.sleep(for: .seconds(0.5))
+                }
                 isStarting = false
                 begin()
             }
@@ -76,7 +80,7 @@ final class WorkoutController {
     }
 
     private func begin() {
-        let events = engine.start(blocks.segments(), countdown: settings.countdown, now: Date())
+        let events = engine.start(blocks.segments(), countdown: settings.countdown ? settings.countdownSeconds : 0, now: Date())
         guard !events.isEmpty else { return }
         startTimer()
         if let state { activity.start(state) }
@@ -125,13 +129,19 @@ final class WorkoutController {
         }
     }
 
-    private func tick() { handle(engine.tick(now: Date())) }
+    private func tick() {
+        handle(engine.tick(now: Date()))
+        if hasSound, engine.isRunning, engine.remaining < 4.5 { cues.warmUp() }
+    }
+
+    private var hasSound: Bool { settings.beeps || settings.voice }
 
     private func handle(_ events: [IntervalEngine.Event]) {
         for event in events {
             switch event {
             case .preparing:
-                say(strings.getReady)
+                // Er nedtellingen kort, ville stemmen dekket over pipene.
+                if engine.phaseDuration >= 5 || !settings.beeps { say(strings.getReady) }
                 updateActivity()
             case .segmentStarted(let index):
                 // Hopper man mens økten er på pause, skal den være stille.

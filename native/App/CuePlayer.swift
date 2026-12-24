@@ -6,6 +6,8 @@ import LoepeKit
 /// Normalt er lyden bare på mens noe spilles, fordi iOS stopper oppdateringer av
 /// Live Activity så lenge en app spiller i bakgrunnen. Uten en treningsøkt
 /// (`BackgroundSession`) må lyden stå på hele tiden for at timeren skal fortsette.
+///
+/// Musikk fra andre apper dempes mens pip og talebeskjeder spilles.
 @MainActor
 final class CuePlayer {
     enum Sound: Hashable {
@@ -63,7 +65,9 @@ final class CuePlayer {
     private func activate() {
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            // Står lyden alltid på, ville demping vart hele økten.
+            try session.setCategory(
+                .playback, mode: .default, options: alwaysOn ? [.mixWithOthers] : [.mixWithOthers, .duckOthers])
             try session.setActive(true)
             if !engine.isRunning { try engine.start() }
             player.play()
@@ -77,6 +81,13 @@ final class CuePlayer {
         player.stop()
         engine.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    /// Slår på lyden litt før den trengs. Det tar et øyeblikk, særlig med trådløse
+    /// hodetelefoner, og pipene er så korte at de ellers kan forsvinne.
+    func warmUp() {
+        if !engine.isRunning { activate() }
+        deactivateWhenIdle()
     }
 
     func play(_ sound: Sound) {
@@ -117,6 +128,17 @@ final class CuePlayer {
         }
     }
 
+    /// Filene er laget med lavt nivå. Løft dem så de høres over musikk.
+    private static func amplify(_ buffer: AVAudioPCMBuffer) {
+        guard let channels = buffer.floatChannelData else { return }
+        for channel in 0..<Int(buffer.format.channelCount) {
+            let samples = UnsafeMutableBufferPointer(start: channels[channel], count: Int(buffer.frameLength))
+            let peak = samples.reduce(0) { max($0, abs($1)) }
+            guard peak > 0 else { continue }
+            for index in samples.indices { samples[index] *= 0.95 / peak }
+        }
+    }
+
     private static func load(_ name: String) -> AVAudioPCMBuffer? {
         guard let url = Bundle.main.url(forResource: name, withExtension: "wav", subdirectory: "sounds"),
               let file = try? AVAudioFile(forReading: url),
@@ -127,6 +149,7 @@ final class CuePlayer {
             assertionFailure("Mangler lydfilen \(name).wav")
             return nil
         }
+        amplify(buffer)
         return buffer
     }
 }
