@@ -19,11 +19,22 @@ final class WorkoutController {
     }
 
     @ObservationIgnored private let cues = CuePlayer()
+    @ObservationIgnored private let background = BackgroundSession()
     @ObservationIgnored private let activity = LiveActivityController()
     @ObservationIgnored private var timer: Timer?
-    @ObservationIgnored private var audioShutdown: Task<Void, Never>?
+    @ObservationIgnored private var shutdown: Task<Void, Never>?
+    @ObservationIgnored private var isStarting = false
 
     init() {
+        // iOS kan ha avvist oppdateringen mens lyden var på, så send den en gang til.
+        cues.onIdle = { [weak self] in
+            guard let self, self.engine.isRunning else { return }
+            self.updateActivity()
+        }
+        background.onFailure = { [weak self] in
+            guard let self, self.engine.isRunning else { return }
+            self.cues.start(alwaysOn: true)
+        }
         #if DEBUG
         // Brukes av bygget i GitHub Actions for å ta skjermbilder av en økt i gang.
         if UserDefaults.standard.bool(forKey: "autostart") {
@@ -54,14 +65,26 @@ final class WorkoutController {
             engine.resume(now: now)
             startTimer()
             updateActivity()
-        } else {
-            let events = engine.start(blocks.segments(), countdown: settings.countdown, now: now)
-            guard !events.isEmpty else { return }
-            startTimer()
-            if let state { activity.start(state) }
-            handle(events)
+        } else if !isStarting {
+            isStarting = true
+            Task {
+                await background.requestAccess()
+                isStarting = false
+                begin()
+            }
         }
     }
+
+    private func begin() {
+        let events = engine.start(blocks.segments(), countdown: settings.countdown, now: Date())
+        guard !events.isEmpty else { return }
+        startTimer()
+        if let state { activity.start(state) }
+        handle(events)
+    }
+
+    /// Om brukeren har sagt nei til treningsøkter, slik at øya ikke kan følge med i bakgrunnen.
+    var isBackgroundDenied: Bool { background.isDenied }
 
     func skip() { handle(engine.skip(now: Date())) }
     func back() { handle(engine.back(now: Date())) }
@@ -76,8 +99,8 @@ final class WorkoutController {
     // MARK: Timer
 
     private func startTimer() {
-        audioShutdown?.cancel()
-        cues.start()
+        shutdown?.cancel()
+        cues.start(alwaysOn: !background.start())
         UIApplication.shared.isIdleTimerDisabled = true
         timer?.invalidate()
         let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
@@ -91,11 +114,14 @@ final class WorkoutController {
         timer?.invalidate()
         timer = nil
         UIApplication.shared.isIdleTimerDisabled = false
-        // La siste pip og talebeskjed bli ferdig før lyden slås av.
-        audioShutdown?.cancel()
-        audioShutdown = Task { [cues] in
+        // La siste pip og talebeskjed bli ferdig før alt slås av.
+        shutdown?.cancel()
+        shutdown = Task {
             try? await Task.sleep(for: .seconds(6))
-            if !Task.isCancelled { cues.stop() }
+            if Task.isCancelled { return }
+            cues.stop()
+            if engine.phase == .finished { activity.end(state) } else { updateActivity() }
+            background.stop()
         }
     }
 
@@ -119,8 +145,8 @@ final class WorkoutController {
             case .finished:
                 beep(.done)
                 say(strings.spokenDone)
+                updateActivity()
                 stopTimer()
-                activity.end(state)
             }
         }
     }

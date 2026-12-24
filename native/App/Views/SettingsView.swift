@@ -14,6 +14,8 @@ struct SettingsView: View {
                     Toggle(t.beeps, isOn: $workout.settings.beeps)
                     Toggle(t.voice, isOn: $workout.settings.voice)
                     Toggle(t.countdown, isOn: $workout.settings.countdown)
+                } footer: {
+                    if workout.isBackgroundDenied { Text(t.backgroundDenied) }
                 }
                 Section {
                     Picker(t.languageLabel, selection: $workout.settings.language) {

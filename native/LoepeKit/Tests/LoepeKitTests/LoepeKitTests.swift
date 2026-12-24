@@ -4,8 +4,10 @@ import XCTest
 final class WorkoutTests: XCTestCase {
     func testPresetMatchesTheWebVersion() {
         let plan = [Block].preset.segments()
-        XCTAssertEqual(plan.count, 61)
-        XCTAssertEqual(plan.totalDuration, 3_290)
+        XCTAssertEqual(plan.count, 62)
+        XCTAssertEqual(plan.totalDuration, 3_530)
+        XCTAssertEqual(plan.first?.zone, .walk)
+        XCTAssertEqual(plan.first?.duration, 240)
     }
 
     func testLastRecoveryReplacesTheFinalRest() {
@@ -124,7 +126,7 @@ final class PresentationTests: XCTestCase {
     func testActivityState() throws {
         var engine = IntervalEngine()
         XCTAssertNil(WorkoutActivityState(engine: engine, language: .nb))
-        _ = engine.start([Block].preset.segments(), countdown: false, now: t0)
+        _ = engine.start(Array([Block].preset.dropFirst()).segments(), countdown: false, now: t0)
         let state = try XCTUnwrap(WorkoutActivityState(engine: engine, language: .nb))
         XCTAssertEqual(state.title, "Rask gange")
         XCTAssertEqual(state.detail, "Blokk 1 av 7 · rep 1 av 5")

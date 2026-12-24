@@ -65,6 +65,7 @@ extension Array where Element == Block {
     /// Standardøkten, lik `PRESET` i `src/data.ts`.
     public static var preset: [Block] {
         [
+            Block(run: 240, rest: 0, reps: 1, workZone: .walk, restZone: .walk),
             Block(run: 120, rest: 60, reps: 5, workZone: .fastWalk, restZone: .walk),
             Block(run: 90, rest: 45, reps: 5, workZone: .fastWalk, restZone: .walk),
             Block(run: 60, rest: 30, reps: 5, last: 60, workZone: .run, restZone: .walk),

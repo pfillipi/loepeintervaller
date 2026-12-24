@@ -33,6 +33,7 @@ export type Seg = {
 };
 
 export const PRESET: Block[] = [
+  { run: 240, rest: 0, reps: 1, last: null, z: "b", rz: "b" },
   { run: 120, rest: 60, reps: 5, last: null, z: "g", rz: "b" },
   { run: 90, rest: 45, reps: 5, last: null, z: "g", rz: "b" },
   { run: 60, rest: 30, reps: 5, last: 60, z: "y", rz: "b" },
