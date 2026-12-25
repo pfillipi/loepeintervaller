@@ -44,7 +44,7 @@ struct ProgramView: View {
     }
 }
 
-private struct BlockRow: View {
+struct BlockRow: View {
     let block: Block
     let strings: Strings
 

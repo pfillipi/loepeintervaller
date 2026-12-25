@@ -45,4 +45,4 @@ Docs: https://docs.expo.dev/eas/index.md
 - README skrives på norsk (bokmål). Appen er flerspråklig (norsk, engelsk, portugisisk, spansk): all tekst i grensesnittet ligger i `src/i18n.ts`, og nye tekster må legges inn på alle fire språk.
 - Arbeid i `development`, og lever via pull request: `development` → `review` → `main`. Aldri push direkte til `review` eller `main`.
 - Før commit: `npm run lint -- --max-warnings=0`, `npm run format:check` og `npm run typecheck` må være grønne (Husky kjører lint-staged automatisk).
-- `native/` er en egen Swift-app for iPhone og er ikke generert av Expo. Reglene om `ios/` gjelder ikke der. Tekster ligger i `native/LoepeKit/Sources/LoepeKit/Strings.swift`, på alle fire språk. Timerlogikk hører hjemme i `LoepeKit` og skal ha tester (`swift test --package-path native/LoepeKit`).
+- `native/` er en egen Swift-app for iPhone og er ikke generert av Expo. Reglene om `ios/` gjelder ikke der. Tekster ligger i `Strings.swift` og `StringsAccount.swift` i `native/LoepeKit/Sources/LoepeKit/`, på alle fire språk. Timerlogikk hører hjemme i `LoepeKit` og skal ha tester (`swift test --package-path native/LoepeKit`).

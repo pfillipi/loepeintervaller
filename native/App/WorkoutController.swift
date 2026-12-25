@@ -25,6 +25,10 @@ final class WorkoutController {
     @ObservationIgnored private let cues = CuePlayer()
     @ObservationIgnored private let recorder = WorkoutRecorder()
     @ObservationIgnored private var finishedAt = Date()
+    /// Starten på økten som ikke er lagret i historikken ennå.
+    @ObservationIgnored private var startedAt: Date?
+    @ObservationIgnored private var program: [Block] = []
+    @ObservationIgnored var onRun: ((RunRecord) -> Void)?
     @ObservationIgnored private let activity = LiveActivityController()
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var shutdown: Task<Void, Never>?
@@ -92,6 +96,8 @@ final class WorkoutController {
         // Forrige økt kan vente på å bli lagret hvis man starter på nytt med en gang.
         recorder.finish(save: true, at: finishedAt)
         metrics = RunMetrics()
+        startedAt = Date()
+        program = blocks
         recorder.start()
         startTimer()
         if let state { activity.start(state) }
@@ -112,6 +118,8 @@ final class WorkoutController {
         shutdown?.cancel()
         cues.stop()
         recorder.finish(save: save, at: end)
+        if save { addToHistory(end: end, completed: false) }
+        startedAt = nil
         metrics = RunMetrics()
         heartRate = nil
         pace = nil
@@ -178,12 +186,19 @@ final class WorkoutController {
                 beep(.tick)
             case .finished:
                 finishedAt = Date()
+                addToHistory(end: finishedAt, completed: true)
                 beep(.done)
                 say(strings.spokenDone)
                 updateActivity()
                 stopTimer()
             }
         }
+    }
+
+    private func addToHistory(end: Date, completed: Bool) {
+        guard let start = startedAt else { return }
+        startedAt = nil
+        onRun?(RunRecord(startedAt: start, endedAt: end, completed: completed, program: program, metrics: metrics))
     }
 
     private func beep(_ sound: CuePlayer.Sound) {
