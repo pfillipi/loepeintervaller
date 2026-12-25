@@ -81,6 +81,9 @@ extension Array where Element == Segment {
     public var totalDuration: Int { reduce(0) { $0 + $1.duration } }
 }
 
+/// `m:ss` for tid som telles oppover.
+public func formatElapsed(_ seconds: Double) -> String { formatTime(max(0, seconds).rounded(.down)) }
+
 /// `m:ss`, rundet opp slik at tallet når 0:00 akkurat når steget er over.
 public func formatTime(_ seconds: Double) -> String {
     let whole = max(0, Int(seconds.rounded(.up)))

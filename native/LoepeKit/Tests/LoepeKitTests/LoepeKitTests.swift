@@ -39,7 +39,7 @@ final class IntervalEngineTests: XCTestCase {
 
     func testCountsDownThenRunsEveryStepAndFinishes() {
         var engine = IntervalEngine()
-        var events = engine.start(plan, countdown: true, now: t0)
+        var events = engine.start(plan, countdown: 10, now: t0)
         for step in 1...800 { events += engine.tick(now: at(Double(step) / 10)) }
         let beeps: [IntervalEngine.Event] = [.countdown(3), .countdown(2), .countdown(1)]
         XCTAssertEqual(events, [.preparing] + beeps
@@ -48,9 +48,19 @@ final class IntervalEngineTests: XCTestCase {
         XCTAssertEqual(engine.elapsed, 60)
     }
 
+    func testThreeSecondCountdownBeepsFromTheStart() {
+        var engine = IntervalEngine()
+        XCTAssertEqual(engine.start(plan, countdown: 3, now: t0), [.preparing])
+        XCTAssertEqual(engine.phaseDuration, 3)
+        var events: [IntervalEngine.Event] = []
+        for step in 0...30 { events += engine.tick(now: at(Double(step) / 10)) }
+        XCTAssertEqual(events, [.countdown(3), .countdown(2), .countdown(1), .segmentStarted(0)])
+        XCTAssertEqual(engine.endsAt, at(23))
+    }
+
     func testPauseKeepsTheRemainingTime() {
         var engine = IntervalEngine()
-        _ = engine.start(plan, countdown: false, now: t0)
+        _ = engine.start(plan, countdown: 0, now: t0)
         engine.pause(now: at(5))
         XCTAssertEqual(engine.tick(now: at(100)), [])
         XCTAssertEqual(engine.remaining, 15)
@@ -60,7 +70,7 @@ final class IntervalEngineTests: XCTestCase {
 
     func testCatchesUpWithOneCueAfterBeingSuspended() {
         var engine = IntervalEngine()
-        _ = engine.start(plan, countdown: false, now: t0)
+        _ = engine.start(plan, countdown: 0, now: t0)
         XCTAssertEqual(engine.tick(now: at(35)), [.segmentStarted(2)])
         XCTAssertEqual(engine.remaining, 15)
         XCTAssertEqual(engine.tick(now: at(500)), [.finished])
@@ -68,7 +78,7 @@ final class IntervalEngineTests: XCTestCase {
 
     func testSkipAndBack() {
         var engine = IntervalEngine()
-        _ = engine.start(plan, countdown: true, now: t0)
+        _ = engine.start(plan, countdown: 10, now: t0)
         XCTAssertEqual(engine.back(now: t0), [])
         XCTAssertEqual(engine.skip(now: at(1)), [.segmentStarted(0)])
         XCTAssertEqual(engine.skip(now: at(2)), [.segmentStarted(1)])
@@ -81,7 +91,7 @@ final class IntervalEngineTests: XCTestCase {
 
     func testSkipWhilePausedStaysPaused() {
         var engine = IntervalEngine()
-        _ = engine.start(plan, countdown: false, now: t0)
+        _ = engine.start(plan, countdown: 0, now: t0)
         engine.pause(now: at(5))
         _ = engine.skip(now: at(8))
         XCTAssertFalse(engine.isRunning)
@@ -91,15 +101,15 @@ final class IntervalEngineTests: XCTestCase {
 
     func testEmptyProgramDoesNotStart() {
         var engine = IntervalEngine()
-        XCTAssertEqual(engine.start([], countdown: true, now: t0), [])
+        XCTAssertEqual(engine.start([], countdown: 10, now: t0), [])
         XCTAssertEqual(engine.phase, .idle)
     }
 
     func testCanStartAgainAfterFinishing() {
         var engine = IntervalEngine()
-        _ = engine.start(plan, countdown: false, now: t0)
+        _ = engine.start(plan, countdown: 0, now: t0)
         _ = engine.tick(now: at(500))
-        XCTAssertEqual(engine.start(plan, countdown: false, now: at(600)), [.segmentStarted(0)])
+        XCTAssertEqual(engine.start(plan, countdown: 0, now: at(600)), [.segmentStarted(0)])
     }
 }
 
@@ -126,7 +136,7 @@ final class PresentationTests: XCTestCase {
     func testActivityState() throws {
         var engine = IntervalEngine()
         XCTAssertNil(WorkoutActivityState(engine: engine, language: .nb))
-        _ = engine.start(Array([Block].preset.dropFirst()).segments(), countdown: false, now: t0)
+        _ = engine.start(Array([Block].preset.dropFirst()).segments(), countdown: 0, now: t0)
         let state = try XCTUnwrap(WorkoutActivityState(engine: engine, language: .nb))
         XCTAssertEqual(state.title, "Rask gange")
         XCTAssertEqual(state.detail, "Blokk 1 av 7 · rep 1 av 5")

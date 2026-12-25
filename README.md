@@ -42,13 +42,18 @@ iPhone og datamaskinen må være på samme Wi-Fi-nett. Hvis ikke, bruk `npx expo
 
 Når du lagrer en endring i koden, oppdateres appen på iPhone med en gang.
 
-## Native iPhone-app (Swift)
+## Sone: native iPhone-app (Swift)
 
-Mappen `native/` inneholder en egen iPhone-app i Swift. Den teller ned i **Dynamic Island** og på låst skjerm, og piper og snakker videre selv om iPhone er låst. Programmet, lydene, fargene og språkene er de samme som i Expo-versjonen, som fortsatt brukes til nettsiden.
+Mappen `native/` inneholder **Sone**, en egen iPhone-app i Swift. Den teller ned i **Dynamic Island** og på låst skjerm, og piper og snakker oppå musikken også når iPhone er låst. Programmet, lydene, fargene og språkene er de samme som i Expo-versjonen, som fortsatt brukes til nettsiden.
 
-Du trenger en Mac med Xcode 26 eller nyere og en iPhone med iOS 17 eller nyere. En gratis Apple-konto er nok.
+- **Side 1:** programmet, tempo i minutter per kilometer og distanse
+- **Side 2:** puls, pulssone, tid i sonen og snittpuls
 
-Første gang du starter en økt, spør iPhone om appen kan lagre treningsøkter i Helse. Si ja: iOS lar bare en aktiv treningsøkt oppdatere Dynamic Island når appen er i bakgrunnen. Appen lagrer ingenting i Helse. På iOS 17 og 18, eller hvis du sier nei, fortsetter pipene, men nedtellingen i øya stopper ved neste stegbytte.
+Tempo og distanse kommer fra Helse. iPhone må være på kroppen for å måle distanse: ligger den på tredemøllen, står tempoet stille. Puls krever hodetelefoner eller et pulsbelte som måler puls. Pulssonene er de samme som på Apple Watch fra iOS 27.
+
+Du trenger en Mac med Xcode 27 og en iPhone med iOS 26 eller nyere. En gratis Apple-konto er nok.
+
+Første gang du starter en økt, spør iPhone om tilgang til Helse. Uten tilgang til treningsøkter fortsetter pipene, men nedtellingen i øya stopper ved neste stegbytte. Ferdige økter lagres i Helse. Avslutter du før tiden, velger du selv om økten skal lagres.
 
 1. Åpne `native/Loepeintervaller.xcodeproj` i Xcode.
 2. Legg til Apple-kontoen din under **Xcode → Settings → Accounts**.

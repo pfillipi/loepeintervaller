@@ -3,9 +3,9 @@ import LoepeKit
 
 /// Pip og talebeskjeder, spilt oppå musikk fra andre apper.
 ///
-/// Normalt er lyden bare på mens noe spilles, fordi iOS stopper oppdateringer av
-/// Live Activity så lenge en app spiller i bakgrunnen. Uten en treningsøkt
-/// (`BackgroundSession`) må lyden stå på hele tiden for at timeren skal fortsette.
+/// Lydmotoren går hele økten, også mellom pipene. iOS lar ikke en app slå på lyden
+/// når skjermen er låst, så den må allerede være i gang. Musikk fra andre apper
+/// dempes bare mens pip og talebeskjeder spilles.
 @MainActor
 final class CuePlayer {
     enum Sound: Hashable {
@@ -26,10 +26,9 @@ final class CuePlayer {
     private let player = AVAudioPlayerNode()
     private let speech = AVSpeechSynthesizer()
     private var buffers: [Sound: AVAudioPCMBuffer] = [:]
-    private var alwaysOn = false
-    private var idle: Task<Void, Never>?
-    /// Kalles når lyden er slått av igjen etter et pip eller en talebeskjed.
-    var onIdle: (() -> Void)?
+    private var shouldRun = false
+    private var isDucking = false
+    private var restore: Task<Void, Never>?
 
     init() {
         speech.usesApplicationAudioSession = true
@@ -49,22 +48,24 @@ final class CuePlayer {
         }
     }
 
-    func start(alwaysOn: Bool) {
-        self.alwaysOn = alwaysOn
-        if alwaysOn { activate() }
+    func start() {
+        shouldRun = true
+        activate()
     }
 
     func stop() {
-        alwaysOn = false
-        idle?.cancel()
-        deactivate()
+        shouldRun = false
+        restore?.cancel()
+        isDucking = false
+        player.stop()
+        engine.stop()
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     private func activate() {
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-            try session.setActive(true)
+            try applyCategory()
+            try AVAudioSession.sharedInstance().setActive(true)
             if !engine.isRunning { try engine.start() }
             player.play()
         } catch {
@@ -73,47 +74,61 @@ final class CuePlayer {
         }
     }
 
-    private func deactivate() {
-        player.stop()
-        engine.stop()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    private func applyCategory() throws {
+        try AVAudioSession.sharedInstance().setCategory(
+            .playback, mode: .default, options: isDucking ? [.mixWithOthers, .duckOthers] : [.mixWithOthers])
+    }
+
+    /// Demper musikken fra nå og til det har vært stille litt lenger enn det lengste
+    /// pipet. Kalles også litt før 3-2-1, så musikken er dempet når pipene kommer.
+    func duck() {
+        guard shouldRun else { return }
+        if !isDucking {
+            isDucking = true
+            try? applyCategory()
+        }
+        restore?.cancel()
+        restore = Task { [weak self] in
+            repeat {
+                try? await Task.sleep(for: .seconds(1.5))
+                if Task.isCancelled { return }
+            } while self?.speech.isSpeaking == true
+            guard let self else { return }
+            self.isDucking = false
+            try? self.applyCategory()
+        }
     }
 
     func play(_ sound: Sound) {
         guard let buffer = buffers[sound] else { return }
-        if !engine.isRunning { activate() }
+        duck()
+        if !engine.isRunning { restartIfNeeded() }
         guard engine.isRunning else { return }
         player.scheduleBuffer(buffer, at: nil, options: .interrupts)
-        deactivateWhenIdle()
     }
 
     func speak(_ text: String, language: String) {
         speech.stopSpeaking(at: .immediate)
-        if !engine.isRunning { activate() }
+        duck()
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: language)
         speech.speak(utterance)
-        deactivateWhenIdle()
     }
 
     func stopSpeaking() { speech.stopSpeaking(at: .immediate) }
 
     private func restartIfNeeded() {
-        if alwaysOn { activate() }
+        if shouldRun { activate() }
     }
 
-    /// Venter litt lenger enn det lengste pipet, så 3-2-1 ikke slår lyden av og på.
-    private func deactivateWhenIdle() {
-        guard !alwaysOn else { return }
-        idle?.cancel()
-        idle = Task { [weak self] in
-            repeat {
-                try? await Task.sleep(for: .seconds(1.5))
-                if Task.isCancelled { return }
-            } while self?.speech.isSpeaking == true
-            guard let self, !self.alwaysOn else { return }
-            self.deactivate()
-            self.onIdle?()
+    /// Filene er laget med lavt nivå. Løft dem så de høres over musikk.
+    private static func amplify(_ buffer: AVAudioPCMBuffer) {
+        guard let channels = buffer.floatChannelData else { return }
+        for channel in 0..<Int(buffer.format.channelCount) {
+            let samples = UnsafeMutableBufferPointer(start: channels[channel], count: Int(buffer.frameLength))
+            let peak = samples.reduce(0) { max($0, abs($1)) }
+            guard peak > 0 else { continue }
+            for index in samples.indices { samples[index] *= 0.95 / peak }
         }
     }
 
@@ -127,6 +142,7 @@ final class CuePlayer {
             assertionFailure("Mangler lydfilen \(name).wav")
             return nil
         }
+        amplify(buffer)
         return buffer
     }
 }

@@ -13,7 +13,7 @@ struct SettingsView: View {
                 Section {
                     Toggle(t.beeps, isOn: $workout.settings.beeps)
                     Toggle(t.voice, isOn: $workout.settings.voice)
-                    Toggle(t.countdown, isOn: $workout.settings.countdown)
+                    CountdownRows()
                 } footer: {
                     if workout.isBackgroundDenied { Text(t.backgroundDenied) }
                 }
@@ -28,6 +28,7 @@ struct SettingsView: View {
                     }
                 }
             }
+            .numberKeyboard(closeLabel: t.close)
             .navigationTitle(t.settings)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

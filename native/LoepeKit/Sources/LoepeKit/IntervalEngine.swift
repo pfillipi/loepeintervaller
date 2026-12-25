@@ -19,8 +19,6 @@ public struct IntervalEngine: Equatable, Sendable {
         case finished
     }
 
-    public static let countdownDuration = 10
-
     public private(set) var plan: [Segment] = []
     public private(set) var phase: Phase = .idle
     public private(set) var isRunning = false
@@ -28,6 +26,7 @@ public struct IntervalEngine: Equatable, Sendable {
     public private(set) var remaining: Double = 0
     /// Når steget slutter. Gjelder bare mens timeren går.
     public private(set) var endsAt = Date.distantPast
+    private var countdownDuration = 0
     private var lastCountdown: Int?
 
     public init() {}
@@ -49,7 +48,7 @@ public struct IntervalEngine: Equatable, Sendable {
 
     /// Hele lengden på steget som pågår.
     public var phaseDuration: Int {
-        phase == .preparing ? Self.countdownDuration : currentSegment?.duration ?? 0
+        phase == .preparing ? countdownDuration : currentSegment?.duration ?? 0
     }
 
     /// Sekunder gjennomført av hele økten.
@@ -63,12 +62,14 @@ public struct IntervalEngine: Equatable, Sendable {
         }
     }
 
-    public mutating func start(_ plan: [Segment], countdown: Bool, now: Date) -> [Event] {
+    /// `countdown` er sekunder å gjøre seg klar på. 0 starter med en gang.
+    public mutating func start(_ plan: [Segment], countdown: Int, now: Date) -> [Event] {
         guard !isActive, !plan.isEmpty else { return [] }
         self.plan = plan
         isRunning = true
-        if countdown {
-            enter(.preparing, duration: Self.countdownDuration, from: now)
+        if countdown > 0 {
+            countdownDuration = countdown
+            enter(.preparing, duration: countdown, from: now)
             return [.preparing]
         }
         return go(to: 0, now: now)
