@@ -18,7 +18,7 @@ concurrency:
 jobs:
   ios:
     name: Xcode
-    runs-on: macos-15-intel
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -27,8 +27,6 @@ jobs:
       - name: Bygg appen
         run: |
           set -o pipefail
-          # Treningsøkter på iPhone krever Xcode 26 eller nyere.
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_[2-9][0-9]*.app | sort -V | tail -1)"
           xcodebuild -version
           xcodebuild build -quiet \
             -project native/Loepeintervaller.xcodeproj \

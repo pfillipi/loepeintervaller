@@ -7,6 +7,10 @@ import UIKit
 @Observable
 final class WorkoutController {
     private(set) var engine = IntervalEngine()
+    private(set) var metrics = RunMetrics()
+    /// Oppdateres av timeren, så gamle målinger forsvinner fra skjermen.
+    private(set) var heartRate: Double?
+    private(set) var pace: Double?
 
     var blocks: [Block] = Storage.load(Storage.blocks) ?? .preset {
         didSet { Storage.save(blocks, Storage.blocks) }
@@ -19,22 +23,17 @@ final class WorkoutController {
     }
 
     @ObservationIgnored private let cues = CuePlayer()
-    @ObservationIgnored private let background = BackgroundSession()
+    @ObservationIgnored private let recorder = WorkoutRecorder()
+    @ObservationIgnored private var finishedAt = Date()
     @ObservationIgnored private let activity = LiveActivityController()
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var shutdown: Task<Void, Never>?
     @ObservationIgnored private var isStarting = false
 
     init() {
-        // iOS kan ha avvist oppdateringen mens lyden var på, så send den en gang til.
-        cues.onIdle = { [weak self] in
-            guard let self, self.engine.isRunning else { return }
-            self.updateActivity()
-        }
-        background.onFailure = { [weak self] in
-            guard let self, self.engine.isRunning else { return }
-            self.cues.start(alwaysOn: true)
-        }
+        recorder.onHeartRate = { [weak self] in self?.metrics.addHeartRate($0, at: $1) }
+        recorder.onDistance = { [weak self] in self?.metrics.setDistance($0, at: $1) }
+        recorder.onZones = { [weak self] in self?.metrics.zones = $0 }
         #if DEBUG
         // Brukes av bygget i GitHub Actions for å ta skjermbilder av en økt i gang.
         if UserDefaults.standard.bool(forKey: "autostart") {
@@ -58,19 +57,24 @@ final class WorkoutController {
         let now = Date()
         if engine.isRunning {
             engine.pause(now: now)
+            recorder.pause()
+            metrics.pause()
             cues.stopSpeaking()
             stopTimer()
             updateActivity()
         } else if engine.isActive {
             engine.resume(now: now)
+            recorder.resume()
             startTimer()
             updateActivity()
         } else if !isStarting {
             isStarting = true
             Task {
-                await background.requestAccess()
+                await recorder.requestAccess()
                 if hasSound {
-                    cues.warmUp()
+                    // Trådløse hodetelefoner trenger et øyeblikk før første pip.
+                    shutdown?.cancel()
+                    cues.start()
                     try? await Task.sleep(for: .seconds(0.5))
                 }
                 isStarting = false
@@ -81,22 +85,36 @@ final class WorkoutController {
 
     private func begin() {
         let events = engine.start(blocks.segments(), countdown: settings.countdown ? settings.countdownSeconds : 0, now: Date())
-        guard !events.isEmpty else { return }
+        guard !events.isEmpty else {
+            cues.stop()
+            return
+        }
+        // Forrige økt kan vente på å bli lagret hvis man starter på nytt med en gang.
+        recorder.finish(save: true, at: finishedAt)
+        metrics = RunMetrics()
+        recorder.start()
         startTimer()
         if let state { activity.start(state) }
         handle(events)
     }
 
     /// Om brukeren har sagt nei til treningsøkter, slik at øya ikke kan følge med i bakgrunnen.
-    var isBackgroundDenied: Bool { background.isDenied }
+    var isBackgroundDenied: Bool { recorder.isDenied }
 
     func skip() { handle(engine.skip(now: Date())) }
     func back() { handle(engine.back(now: Date())) }
 
-    func reset() {
+    func reset(save: Bool) {
+        let end = engine.phase == .finished ? finishedAt : Date()
         engine.reset()
         cues.stopSpeaking()
         stopTimer()
+        shutdown?.cancel()
+        cues.stop()
+        recorder.finish(save: save, at: end)
+        metrics = RunMetrics()
+        heartRate = nil
+        pace = nil
         activity.end(nil)
     }
 
@@ -104,7 +122,7 @@ final class WorkoutController {
 
     private func startTimer() {
         shutdown?.cancel()
-        cues.start(alwaysOn: !background.start())
+        cues.start()
         UIApplication.shared.isIdleTimerDisabled = true
         timer?.invalidate()
         let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
@@ -124,14 +142,20 @@ final class WorkoutController {
             try? await Task.sleep(for: .seconds(6))
             if Task.isCancelled { return }
             cues.stop()
-            if engine.phase == .finished { activity.end(state) } else { updateActivity() }
-            background.stop()
+            guard engine.phase == .finished else { return }
+            activity.end(state)
+            recorder.finish(save: true, at: finishedAt)
         }
     }
 
     private func tick() {
-        handle(engine.tick(now: Date()))
-        if hasSound, engine.isRunning, engine.remaining < 4.5 { cues.warmUp() }
+        let now = Date()
+        handle(engine.tick(now: now))
+        guard engine.isRunning else { return }
+        metrics.tick(now: now)
+        heartRate = metrics.heartRate(now: now)
+        pace = metrics.pace(now: now)
+        if hasSound, engine.remaining < 3.5 { cues.duck() }
     }
 
     private var hasSound: Bool { settings.beeps || settings.voice }
@@ -153,6 +177,7 @@ final class WorkoutController {
             case .countdown:
                 beep(.tick)
             case .finished:
+                finishedAt = Date()
                 beep(.done)
                 say(strings.spokenDone)
                 updateActivity()

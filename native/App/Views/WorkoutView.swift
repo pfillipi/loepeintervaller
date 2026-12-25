@@ -13,14 +13,22 @@ struct WorkoutView: View {
     var body: some View {
         let t = workout.strings
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    TimerPanel()
-                    Controls()
-                    WorkoutChart(plan: workout.plan, phase: workout.engine.phase, strings: t)
+            TabView {
+                ScrollView {
+                    VStack(spacing: 16) {
+                        TimerPanel()
+                        PaceRow()
+                        Controls()
+                        WorkoutChart(plan: workout.plan, phase: workout.engine.phase, strings: t)
+                    }
+                    .padding()
+                    // Plass til prikkene som viser siden.
+                    .padding(.bottom, 40)
                 }
-                .padding()
+                HeartView()
             }
+            .tabViewStyle(.page)
+            .indexViewStyle(.page(backgroundDisplayMode: .always))
             .background(Color(.systemGroupedBackground))
             .navigationTitle(t.title)
             .navigationBarTitleDisplayMode(.inline)
@@ -90,8 +98,9 @@ private struct TimerPanel: View {
     }
 }
 
-private struct Controls: View {
+struct Controls: View {
     @Environment(WorkoutController.self) private var workout
+    @State private var isEnding = false
 
     var body: some View {
         let t = workout.strings
@@ -126,9 +135,16 @@ private struct Controls: View {
             }
             .labelStyle(.iconOnly)
 
-            Button(t.reset, role: .destructive, action: workout.reset)
-                .frame(minHeight: 44)
-                .disabled(engine.phase == .idle)
+            Button(t.reset, role: .destructive) {
+                if engine.isActive { isEnding = true } else { workout.reset(save: true) }
+            }
+            .frame(minHeight: 44)
+            .disabled(engine.phase == .idle)
+            .confirmationDialog(t.endTitle, isPresented: $isEnding, titleVisibility: .visible) {
+                Button(t.saveToHealth) { workout.reset(save: true) }
+                Button(t.discard, role: .destructive) { workout.reset(save: false) }
+                Button(t.cancel, role: .cancel) {}
+            }
         }
     }
 

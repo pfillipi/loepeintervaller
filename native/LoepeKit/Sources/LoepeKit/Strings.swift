@@ -53,7 +53,8 @@ public struct Strings: Sendable {
         }
     }
 
-    public var title: String { pick("Løpeintervaller", "Run Intervals", "Intervalos de Corrida", "Intervalos de Carrera") }
+    /// Navnet på appen er likt på alle språk.
+    public var title: String { "Sone" }
     public var ready: String { pick("Klar", "Ready", "Pronto", "Listo") }
     public var getReady: String { pick("Gjør deg klar", "Get ready", "Prepare-se", "Prepárate") }
     public var finished: String { pick("Ferdig", "Done", "Fim", "Fin") }
@@ -124,6 +125,28 @@ public struct Strings: Sendable {
              "A Dynamic Island e a tela bloqueada só se atualizam se o app puder salvar treinos: Ajustes → Apps → Saúde → Acesso a Dados e Dispositivos.",
              "La Dynamic Island y la pantalla bloqueada solo se actualizan si la app puede guardar entrenamientos: Ajustes → Apps → Salud → Acceso a datos y dispositivos.")
     }
+
+    // MARK: Løpetur og puls
+
+    public var paceNow: String { pick("min/km nå", "min/km now", "min/km agora", "min/km ahora") }
+    public var averagePace: String { pick("min/km snitt", "min/km average", "min/km média", "min/km media") }
+    public var distance: String { pick("km", "km", "km", "km") }
+    public var pulse: String { pick("slag/min", "beats/min", "batimentos/min", "latidos/min") }
+    public var averagePulse: String { pick("snittpuls", "average pulse", "média de pulso", "pulso medio") }
+    public var timeInZone: String { pick("i sonen", "in zone", "na zona", "en la zona") }
+    public func heartZone(_ number: Int) -> String {
+        pick("Sone \(number)", "Zone \(number)", "Zona \(number)", "Zona \(number)")
+    }
+    public var waitingForPulse: String {
+        pick("Venter på puls fra hodetelefoner eller pulsbelte",
+             "Waiting for pulse from headphones or a heart rate strap",
+             "Aguardando pulso de fones ou cinta cardíaca",
+             "Esperando el pulso de auriculares o banda cardíaca")
+    }
+    public var endTitle: String { pick("Avslutte økten?", "End the workout?", "Encerrar o treino?", "¿Terminar la sesión?") }
+    public var saveToHealth: String { pick("Lagre i Helse", "Save to Health", "Salvar no app Saúde", "Guardar en Salud") }
+    public var discard: String { pick("Forkast", "Discard", "Descartar", "Descartar") }
+    public var cancel: String { pick("Avbryt", "Cancel", "Cancelar", "Cancelar") }
 
     // MARK: Talebeskjeder
 
