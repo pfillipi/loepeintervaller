@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(WorkoutController.self) private var workout
+    @Environment(AccountController.self) private var account
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -10,6 +11,13 @@ struct SettingsView: View {
         let t = workout.strings
         NavigationStack {
             Form {
+                if account.isAvailable {
+                    Section {
+                        NavigationLink { AccountView() } label: {
+                            LabeledContent(t.account, value: account.status == .signedIn ? account.email : t.signIn)
+                        }
+                    }
+                }
                 Section {
                     Toggle(t.beeps, isOn: $workout.settings.beeps)
                     Toggle(t.voice, isOn: $workout.settings.voice)

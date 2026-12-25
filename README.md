@@ -51,6 +51,8 @@ Mappen `native/` inneholder **Sone**, en egen iPhone-app i Swift. Den teller ned
 
 Tempo og distanse kommer fra Helse. iPhone må være på kroppen for å måle distanse: ligger den på tredemøllen, står tempoet stille. Puls krever hodetelefoner eller et pulsbelte som måler puls. Pulssonene er de samme som på Apple Watch fra iOS 27.
 
+Løpeturene samles i en historikk på telefonen. Med en valgfri konto kan de også ses på andre enheter. Kontoen må settes opp først, se [`supabase/README.md`](supabase/README.md).
+
 Du trenger en Mac med Xcode 27 og en iPhone med iOS 26 eller nyere. En gratis Apple-konto er nok.
 
 Første gang du starter en økt, spør iPhone om tilgang til Helse. Uten tilgang til treningsøkter fortsetter pipene, men nedtellingen i øya stopper ved neste stegbytte. Ferdige økter lagres i Helse. Avslutter du før tiden, velger du selv om økten skal lagres.

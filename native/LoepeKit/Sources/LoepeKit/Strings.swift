@@ -34,7 +34,7 @@ public enum Language: String, Codable, CaseIterable, Hashable, Sendable {
 public struct Strings: Sendable {
     let language: Language
 
-    private func pick(_ nb: String, _ en: String, _ pt: String, _ es: String) -> String {
+    func pick(_ nb: String, _ en: String, _ pt: String, _ es: String) -> String {
         switch language {
         case .nb: nb
         case .en: en

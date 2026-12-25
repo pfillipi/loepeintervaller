@@ -10,7 +10,7 @@ struct HeartView: View {
         let metrics = workout.metrics
         let bpm = workout.heartRate
         let zone = bpm.map(metrics.zones.zone)
-        let color = zone.map { Self.color(zone: $0, of: metrics.zones.count) } ?? Color(white: 0.2)
+        let color = zone.map { heartZoneColor($0, of: metrics.zones.count) } ?? Color(white: 0.2)
 
         ScrollView {
             VStack(spacing: 16) {
@@ -76,17 +76,17 @@ struct HeartView: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
 
-    /// Blå er lavest og rød er høyest, også når brukeren har flere eller færre enn fem soner.
-    private static func color(zone: Int, of count: Int) -> Color {
-        let colors: [UInt32] = [0x1A6FD6, 0x0B8577, 0x3A8A2E, 0xC25A00, 0xC8202B]
-        let index = count > 1 ? (zone - 1) * (colors.count - 1) / (count - 1) : 0
-        let hex = colors[min(max(index, 0), colors.count - 1)]
-        return Color(
-            red: Double(hex >> 16 & 0xFF) / 255,
-            green: Double(hex >> 8 & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255)
-    }
+/// Blå er lavest og rød er høyest, også når brukeren har flere eller færre enn fem soner.
+func heartZoneColor(_ zone: Int, of count: Int) -> Color {
+    let colors: [UInt32] = [0x1A6FD6, 0x0B8577, 0x3A8A2E, 0xC25A00, 0xC8202B]
+    let index = count > 1 ? (zone - 1) * (colors.count - 1) / (count - 1) : 0
+    let hex = colors[min(max(index, 0), colors.count - 1)]
+    return Color(
+        red: Double(hex >> 16 & 0xFF) / 255,
+        green: Double(hex >> 8 & 0xFF) / 255,
+        blue: Double(hex & 0xFF) / 255)
 }
 
 /// Side én: tempo og distanse.

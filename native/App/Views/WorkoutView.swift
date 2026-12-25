@@ -6,7 +6,7 @@ struct WorkoutView: View {
     @State private var sheet: Sheet?
 
     private enum Sheet: String, Identifiable {
-        case program, settings
+        case program, history, settings
         var id: String { rawValue }
     }
 
@@ -37,12 +37,16 @@ struct WorkoutView: View {
                     Button(t.program, systemImage: "list.bullet") { sheet = .program }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button(t.history, systemImage: "clock.arrow.circlepath") { sheet = .history }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(t.settings, systemImage: "gearshape") { sheet = .settings }
                 }
             }
             .sheet(item: $sheet) { sheet in
                 switch sheet {
                 case .program: ProgramView()
+                case .history: HistoryView()
                 case .settings: SettingsView()
                 }
             }
